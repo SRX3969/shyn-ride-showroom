@@ -118,8 +118,15 @@ export function CarCard({
         </div>
 
         {/* Compact spec line */}
-        <div className="mt-2.5 text-xs text-text-secondary truncate capitalize">
-          {specParts.join(" · ")}
+        <div className="mt-2.5 text-xs text-text-secondary truncate">
+          <span className="tabular">{car.year}</span>
+          {" · "}
+          <span className="tabular">{formatKm(car.km)}</span>
+          {" · "}
+          <span className="capitalize">{car.fuel_type}</span>
+          {" · "}
+          <span className="capitalize">{car.transmission}</span>
+          {car.reg_state ? ` · ${car.reg_state.toUpperCase()}` : ""}
         </div>
 
         {/* Footer pushed evenly to bottom */}

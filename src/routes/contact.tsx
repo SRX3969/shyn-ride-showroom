@@ -201,15 +201,28 @@ function ContactPage() {
 
               {/* Map embed */}
               <RevealSection direction="left" delay={250}>
-                <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface h-64 md:h-80">
-                  <iframe
-                    title="SHYN RIDE Bangalore showroom map"
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124415.71963953531!2d77.50293141517521!3d12.97304193551522!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
-                    className="h-full w-full border-0 dark:grayscale dark:invert dark:opacity-80"
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
+                <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface">
+                  <div className="relative h-64 md:h-72 bg-surface">
+                    <iframe
+                      title="SHYN RIDE Bangalore showroom map"
+                      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124415.71963953531!2d77.50293141517521!3d12.97304193551522!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+                      className="h-full w-full border-0 dark:grayscale dark:invert dark:opacity-80"
+                      allowFullScreen
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs">
+                    <span className="text-text-secondary">Indiranagar, Bangalore</span>
+                    <a
+                      href="https://www.google.com/maps/search/?api=1&query=Indiranagar+Bangalore+Karnataka"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-gold-ui hover:underline"
+                    >
+                      Open in Google Maps
+                    </a>
+                  </div>
                 </div>
               </RevealSection>
             </div>

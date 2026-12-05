@@ -105,7 +105,7 @@ function InventoryPage() {
           url="https://shynride.in/inventory"
         />
         <Header />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 py-8 md:py-14">
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-24 md:py-14">
           <div ref={headerRef} className={`sr-hidden ${headerVisible ? "sr-visible" : ""}`}>
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -130,15 +130,15 @@ function InventoryPage() {
             <p className="mt-2.5 max-w-xl text-sm text-text-secondary">
               {cars === undefined
                 ? "Loading live showroom inventory..."
-                : `${cars.length} vehicle${cars.length === 1 ? "" : "s"} currently available. Every listing is 150-point inspected and transparently priced.`}
+                : `${cars.length} vehicle${cars.length === 1 ? "" : "s"} currently available. Every listing is 150\u2011point inspected and transparently priced.`}
             </p>
           </div>
 
           {/* Filter Bar */}
           <div className="mt-6 md:mt-10 rounded-xl border border-border bg-surface p-3.5 md:p-4">
             <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-                <div className="flex items-center gap-1.5 text-text-tertiary shrink-0 mr-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="hidden sm:flex items-center gap-1.5 text-text-tertiary shrink-0 mr-1">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <FilterChip
@@ -156,7 +156,10 @@ function InventoryPage() {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t border-border/60 lg:border-0">
+              <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 pt-3 lg:pt-0 border-t border-border/60 lg:border-0">
+                <span className="text-xs text-text-tertiary sm:hidden">
+                  {cars === undefined ? "Loading…" : `${cars.length} shown`}
+                </span>
                 <select
                   aria-label="Filter by make"
                   value={search.make ?? ""}

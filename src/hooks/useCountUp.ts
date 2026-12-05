@@ -56,16 +56,21 @@ export function useCountUpString(
   display: string,
   options: { duration?: number } = {},
 ) {
-  // Extract numeric part from strings like "300+", "98%", "0.4%"
+  // Do not count up 4-digit calendar years (e.g., "2019") from 0
+  const isYear = /^\d{4}$/.test(display.trim());
   const match = display.match(/^([\d.]+)/);
   const numericEnd = match ? parseFloat(match[1]) : 0;
   const suffix = display.replace(/^[\d.]+/, "");
   const isDecimal = display.includes(".");
 
   const { ref, value } = useCountUp(
-    isDecimal ? Math.round(numericEnd * 10) : numericEnd,
+    isYear ? 0 : isDecimal ? Math.round(numericEnd * 10) : numericEnd,
     options,
   );
+
+  if (isYear) {
+    return { ref, displayValue: display };
+  }
 
   const displayValue = isDecimal ? (value / 10).toFixed(1) : String(value);
 

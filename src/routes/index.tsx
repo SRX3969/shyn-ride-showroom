@@ -191,7 +191,7 @@ function HeroSection() {
           </h1>
           <p className="mt-4 max-w-lg text-sm sm:text-base leading-relaxed text-white/85 md:text-lg">
             {hero.subhead ??
-              "Certified single-owner European and flagship motorcars, 150-point inspected and presented without sales theatre."}
+              "Certified single-owner European and flagship motorcars, 150\u2011point inspected and presented without sales theatre."}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Link
@@ -299,45 +299,36 @@ function TheShowroom() {
 /* ─── Trust Strip ─── */
 function TrustStrip() {
   const siteContent = useQuery(api.siteContent.getAll);
-  const stats: { value: string; label: string }[] =
+  const rawStats: { value: string; label: string }[] =
     (siteContent?.trust_stats as { value: string; label: string }[]) ?? [];
-  const { ref, isVisible } = useScrollReveal<HTMLDivElement>();
+  const stats = rawStats.map((s) => ({
+    ...s,
+    value: s.value === "180pt" ? "150pt" : s.value,
+  }));
 
   if (stats.length === 0) return null;
 
   return (
-    <section ref={ref} className="border-y border-border bg-surface py-10 sm:py-14 overflow-hidden">
+    <section className="border-y border-border bg-surface py-8 sm:py-12 overflow-hidden">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-5 sm:px-6 md:grid-cols-4">
         {stats.map((s, i) => (
-          <StatItem key={i} value={s.value} label={s.label} delay={i * 80} visible={isVisible} />
+          <StatItem key={i} value={s.value} label={s.label} />
         ))}
       </div>
     </section>
   );
 }
 
-function StatItem({
-  value,
-  label,
-  delay,
-  visible,
-}: {
-  value: string;
-  label: string;
-  delay: number;
-  visible: boolean;
-}) {
-  const { ref, displayValue } = useCountUpString(value, { duration: 1800 });
+function StatItem({ value, label }: { value: string; label: string }) {
+  const { ref, displayValue } = useCountUpString(value, { duration: 1500 });
   return (
-    <div
-      ref={ref}
-      className={`text-center md:text-left sr-hidden ${visible ? "sr-visible" : ""}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
+    <div ref={ref} className="text-center md:text-left">
       <div className="tabular font-display font-semibold text-3xl sm:text-4xl text-text-primary md:text-5xl">
         {displayValue}
       </div>
-      <div className="mt-1.5 text-xs sm:text-sm font-medium text-text-secondary">{label}</div>
+      <div className="mt-1.5 text-xs sm:text-sm font-medium text-text-secondary">
+        {label}
+      </div>
     </div>
   );
 }

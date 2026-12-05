@@ -190,13 +190,13 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           // Front angle
           "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?q=80&w=1600&auto=format&fit=crop",
           // Side profile
-          "https://images.unsplash.com/photo-1617814076367-b759c7c9ea78?q=80&w=1600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=1600&auto=format&fit=crop",
           // Interior dash
           "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?q=80&w=1600&auto=format&fit=crop",
           // Interior detail
           "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?q=80&w=1600&auto=format&fit=crop",
           // Back angle
-          "https://images.unsplash.com/photo-1618843479619-f3efabebfb26?q=80&w=1600&auto=format&fit=crop",
+          "https://images.unsplash.com/photo-1580273916550-e323be2ae537?q=80&w=1600&auto=format&fit=crop",
         ],
       },
       {
@@ -276,7 +276,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
       value: [
         { value: "300+", label: "Cars Sold" },
         { value: "98%", label: "Client Satisfaction" },
-        { value: "180pt", label: "Inspection Standard" },
+        { value: "150pt", label: "Inspection Standard" },
         { value: "0.4%", label: "Return Rate" },
       ],
     });
@@ -309,7 +309,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
       value: [
         {
           q: "Are all your cars inspected?",
-          a: "Yes. Every car undergoes a comprehensive 180-point inspection covering mechanical, cosmetic, and documentation aspects before it makes it to our floor.",
+          a: "Yes. Every car undergoes a comprehensive 150-point inspection covering mechanical, cosmetic, and documentation aspects before it makes it to our floor.",
         },
         {
           q: "Can I get financing?",
@@ -400,5 +400,55 @@ export const forceSeedCars = internalMutation({
 export const seedImages = internalMutation({
   handler: async () => {
     return { message: "Images are now seeded directly in seedCars" };
+  },
+});
+
+export const repairBrokenSeedData = internalMutation({
+  handler: async (ctx) => {
+    const urlReplacements: Record<string, string> = {
+      "https://images.unsplash.com/photo-1617814076367-b759c7c9ea78?q=80&w=1600&auto=format&fit=crop":
+        "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=1600&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618843479619-f3efabebfb26?q=80&w=1600&auto=format&fit=crop":
+        "https://images.unsplash.com/photo-1580273916550-e323be2ae537?q=80&w=1600&auto=format&fit=crop",
+    };
+
+    let updatedImages = 0;
+    const allImages = await ctx.db.query("car_images").collect();
+    for (const img of allImages) {
+      const replacement = urlReplacements[img.url];
+      if (replacement) {
+        await ctx.db.patch(img._id, { url: replacement });
+        updatedImages++;
+      }
+    }
+
+    let updatedContent = 0;
+    const statsRow = await ctx.db
+      .query("site_content")
+      .withIndex("by_key", (q) => q.eq("key", "trust_stats"))
+      .first();
+    if (statsRow && Array.isArray(statsRow.value)) {
+      const patched = statsRow.value.map((s: any) =>
+        s?.value === "180pt" ? { ...s, value: "150pt" } : s,
+      );
+      await ctx.db.patch(statsRow._id, { value: patched });
+      updatedContent++;
+    }
+
+    const faqsRow = await ctx.db
+      .query("site_content")
+      .withIndex("by_key", (q) => q.eq("key", "faqs"))
+      .first();
+    if (faqsRow && Array.isArray(faqsRow.value)) {
+      const patched = faqsRow.value.map((f: any) =>
+        typeof f?.a === "string" && f.a.includes("180-point")
+          ? { ...f, a: f.a.replace(/180-point/g, "150-point") }
+          : f,
+      );
+      await ctx.db.patch(faqsRow._id, { value: patched });
+      updatedContent++;
+    }
+
+    return { updatedImages, updatedContent };
   },
 });

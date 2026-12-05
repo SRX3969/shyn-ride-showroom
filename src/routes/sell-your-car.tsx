@@ -161,16 +161,13 @@ function SellPage() {
           </div>
 
           <RevealSection delay={300}>
-            <div className="mt-16 overflow-hidden rounded-2xl border border-gold-ui/30 bg-gold-ui/5 p-8 md:p-12 relative flex flex-col md:flex-row items-center gap-8 justify-between">
+            <div className="mt-16 overflow-hidden rounded-2xl border border-gold-ui/30 bg-surface p-8 md:p-12 relative flex flex-col md:flex-row items-center gap-8 justify-between">
               <div className="flex-1">
-                <div className="inline-flex items-center gap-2 rounded-full bg-gold-ui/10 px-3 py-1 mb-4 border border-gold-ui/20">
-                  <div className="h-2 w-2 rounded-full bg-gold-ui animate-pulse" />
-                  <span className="text-xs font-bold uppercase tracking-widest text-gold-ui">
-                    New
-                  </span>
+                <div className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
+                  Exchange Program
                 </div>
-                <h2 className="font-display text-3xl md:text-4xl">
-                  The SHYN RIDE <span className="text-gradient-gold">Exchange Program.</span>
+                <h2 className="font-display text-3xl md:text-4xl font-semibold text-foreground">
+                  The SHYN RIDE Exchange Program.
                 </h2>
                 <p className="mt-4 text-base text-muted-foreground/80 max-w-lg leading-relaxed">
                   Looking to upgrade? Trade in your current car and seamlessly apply its value

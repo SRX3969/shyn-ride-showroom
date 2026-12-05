@@ -27,8 +27,6 @@ export const Route = createFileRoute("/about")({
 });
 
 function AboutPage() {
-  const { ref: headerRef, isVisible: headerVisible } = useScrollReveal<HTMLDivElement>();
-
   return (
     <PageTransition>
       <div className="min-h-screen bg-background text-foreground">
@@ -44,8 +42,8 @@ function AboutPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
             </div>
-            <div ref={headerRef} className="relative mx-auto max-w-4xl px-6 py-32 md:py-40">
-              <div className={`sr-hidden ${headerVisible ? "sr-visible" : ""}`}>
+            <div className="relative mx-auto max-w-4xl px-6 py-24 md:py-36">
+              <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
                   About SHYN RIDE
                 </div>
@@ -206,7 +204,7 @@ function AboutStat({ value, label, index }: { value: string; label: string; inde
   return (
     <div
       ref={(el) => {
-        (sRef as any).current = el;
+        sRef(el);
         (ref as any).current = el;
       }}
       className={`text-center sr-hidden ${isVisible ? "sr-visible" : ""}`}

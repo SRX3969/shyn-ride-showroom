@@ -124,6 +124,7 @@ function CarDetailPage() {
 
 function CarDetailContent({ car }: { car: any }) {
   const [active, setActive] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const [showEnquiry, setShowEnquiry] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
@@ -168,9 +169,16 @@ function CarDetailContent({ car }: { car: any }) {
     body_type: car.body_type,
   });
 
-  const img = car.images[active] ?? car.images[0];
+  const validImages = car.images.filter((im: { url: string }) => !failedUrls[im.url]);
+  const displayImages = validImages.length > 0 ? validImages : car.images;
+  const safeActive = Math.min(active, Math.max(displayImages.length - 1, 0));
+  const img = displayImages[safeActive] ?? displayImages[0];
   const title = `${car.year} ${car.make} ${car.model} ${car.variant || ""}`.trim();
   const isLimitedOffer = car.original_price && car.original_price > car.price_inr;
+
+  const markImageFailed = (url: string) => {
+    setFailedUrls((prevMap) => (prevMap[url] ? prevMap : { ...prevMap, [url]: true }));
+  };
 
   useEffect(() => {
     const saved = localStorage.getItem(`wishlist_${car._id}`);
@@ -189,8 +197,8 @@ function CarDetailContent({ car }: { car: any }) {
     }
   };
 
-  const prev = () => setActive((v) => (v === 0 ? car.images.length - 1 : v - 1));
-  const next = () => setActive((v) => (v === car.images.length - 1 ? 0 : v + 1));
+  const prev = () => setActive((v) => (v <= 0 ? displayImages.length - 1 : v - 1));
+  const next = () => setActive((v) => (v >= displayImages.length - 1 ? 0 : v + 1));
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStartX(e.targetTouches[0].clientX);
@@ -213,25 +221,25 @@ function CarDetailContent({ car }: { car: any }) {
     setTouchEndX(null);
   };
 
-  // Spec Grid (12 fields)
+  // Spec Grid (12 fields — concise labels so all rows stay uniform height on mobile)
   const specGrid = [
     { label: "Make Year", value: String(car.year), icon: Calendar },
-    { label: "Registration Year", value: String(car.reg_year || car.year), icon: Calendar },
+    { label: "Reg. Year", value: String(car.reg_year || car.year), icon: Calendar },
     { label: "Ownership", value: `${car.owners} Owner${car.owners > 1 ? "s" : ""}`, icon: Users },
     { label: "Fuel Type", value: car.fuel_type, icon: Fuel },
-    { label: "Kilometers Driven", value: formatKm(car.km), icon: Gauge },
-    { label: "Registration State", value: car.reg_state || "Not Specified", icon: MapPin },
+    { label: "Kilometers", value: formatKm(car.km), icon: Gauge },
+    { label: "Reg. State", value: car.reg_state || "Not Specified", icon: MapPin },
     { label: "Transmission", value: car.transmission, icon: Cog },
     { label: "Color", value: car.color, icon: Palette },
     { label: "Body Type", value: car.body_type, icon: Car },
     { label: "RC Status", value: car.rc_status || "Valid", icon: FileCheck },
     {
-      label: "Insurance Validity",
+      label: "Insurance",
       value: car.insurance_validity || "Not Specified",
       icon: ShieldCheck,
     },
     {
-      label: "Number of Keys",
+      label: "Keys",
       value: car.keys ? `${car.keys} ${car.keys === 1 ? "Key" : "Keys"}` : "Not Specified",
       icon: Key,
     },
@@ -322,7 +330,8 @@ function CarDetailContent({ car }: { car: any }) {
               {img && (
                 <img
                   src={img.url}
-                  alt={img.alt ?? `${title} — photo ${active + 1}`}
+                  alt={img.alt ?? `${title} — photo ${safeActive + 1}`}
+                  onError={() => markImageFailed(img.url)}
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
                 />
               )}
@@ -360,11 +369,11 @@ function CarDetailContent({ car }: { car: any }) {
 
               {/* Image counter */}
               <div className="tabular absolute bottom-3.5 right-3.5 rounded-md bg-black/75 px-3 py-1.5 text-xs font-semibold text-white">
-                {active + 1} / {car.images.length}
+                {safeActive + 1} / {displayImages.length}
               </div>
 
               {/* Nav arrows (visible on touch, hover-revealed on desktop) */}
-              {car.images.length > 1 && (
+              {displayImages.length > 1 && (
                 <>
                   <button
                     type="button"
@@ -393,19 +402,24 @@ function CarDetailContent({ car }: { car: any }) {
             </div>
 
             {/* Thumbnails */}
-            {car.images.length > 1 && (
+            {displayImages.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                {car.images.map((im: any, i: number) => (
+                {displayImages.map((im: any, i: number) => (
                   <button
-                    key={i}
+                    key={im.url || i}
                     onClick={() => setActive(i)}
                     className={`shrink-0 h-20 md:h-24 aspect-[4/3] overflow-hidden rounded-lg border-2 transition-all duration-300 ${
-                      i === active
+                      i === safeActive
                         ? "border-champagne shadow-md shadow-champagne/15 ring-1 ring-champagne/20 opacity-100"
                         : "border-transparent opacity-50 hover:opacity-100"
                     }`}
                   >
-                    <img src={im.url} alt="" className="h-full w-full object-cover rounded-md" />
+                    <img
+                      src={im.url}
+                      alt=""
+                      onError={() => markImageFailed(im.url)}
+                      className="h-full w-full object-cover rounded-md"
+                    />
                   </button>
                 ))}
               </div>
@@ -889,7 +903,7 @@ function CarDetailContent({ car }: { car: any }) {
         >
           <div className="absolute top-4 right-4 z-[110] flex items-center gap-3">
             <div className="tabular bg-black/70 border border-white/15 text-white rounded-md px-3.5 py-2 font-semibold text-xs">
-              {active + 1} / {car.images.length}
+              {safeActive + 1} / {displayImages.length}
             </div>
             <button
               type="button"
@@ -910,12 +924,13 @@ function CarDetailContent({ car }: { car: any }) {
             <img
               src={img?.url}
               alt={img?.alt ?? "Fullscreen car view"}
+              onError={() => img?.url && markImageFailed(img.url)}
               onClick={() => setIsZoomed((v) => !v)}
               className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
                 isZoomed ? "scale-150 cursor-zoom-out" : "scale-100 cursor-zoom-in"
               }`}
             />
-            {car.images.length > 1 && (
+            {displayImages.length > 1 && (
               <>
                 <button
                   type="button"
@@ -938,19 +953,24 @@ function CarDetailContent({ car }: { car: any }) {
           </div>
 
           {/* Lightbox Thumbnails */}
-          {car.images.length > 1 && (
+          {displayImages.length > 1 && (
             <div className="h-24 bg-black/50 border-t border-white/10 flex items-center justify-center gap-2 overflow-x-auto px-4 py-2">
-              {car.images.map((im: any, i: number) => (
+              {displayImages.map((im: any, i: number) => (
                 <button
-                  key={i}
+                  key={im.url || i}
                   onClick={() => setActive(i)}
                   className={`shrink-0 h-full aspect-[4/3] rounded border-2 transition-all ${
-                    i === active
+                    i === safeActive
                       ? "border-champagne opacity-100"
                       : "border-transparent opacity-40 hover:opacity-100"
                   }`}
                 >
-                  <img src={im.url} alt="" className="w-full h-full object-cover rounded-sm" />
+                  <img
+                    src={im.url}
+                    alt=""
+                    onError={() => markImageFailed(im.url)}
+                    className="w-full h-full object-cover rounded-sm"
+                  />
                 </button>
               ))}
             </div>
