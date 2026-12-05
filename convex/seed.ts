@@ -1,12 +1,17 @@
-import { mutation } from "./_generated/server";
+import { internalMutation, mutation } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
+import { requireAdmin } from "./lib/requireAdmin";
 
 export const ensureSeeded = mutation({
-  handler: async (ctx) => {
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    await requireAdmin(ctx, token);
     const existingCars = await ctx.db.query("cars").collect();
     if (existingCars.length > 0) {
-      return { message: "Database already contains car data. Preserving existing data." };
+      return {
+        message: "Database already contains car data. Preserving existing data.",
+      };
     }
     // Call internal seeding logic without deleting existing records
     return await seedCarsInternal(ctx);
@@ -51,7 +56,7 @@ Whether you intend to drive or be driven, this S-Class offers an unmatched blend
           "Digital Light LED Headlamps",
           "Soft Close Doors",
           "Chauffeur Package",
-          "360-Degree Camera with Parktronic"
+          "360-Degree Camera with Parktronic",
         ],
       },
       {
@@ -88,7 +93,7 @@ A true collector's piece and arguably the greatest driver's car of its generatio
           "Swan Neck Rear Wing",
           "Race-Tex Interior with Carbon Trim",
           "BOSE Surround Sound System",
-          "LED Matrix Main Headlights (PDLS Plus)"
+          "LED Matrix Main Headlights (PDLS Plus)",
         ],
       },
       {
@@ -125,7 +130,7 @@ A masterpiece of minimalist modern design, this Range Rover represents the pinna
           "Pivi Pro 13.1-inch Touchscreen",
           "Deployable Side Steps",
           "SV Bespoke Wood and Leather Steering Wheel",
-          "Pixel LED Headlights with Signature DRL"
+          "Pixel LED Headlights with Signature DRL",
         ],
       },
       {
@@ -162,7 +167,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           "Head-Up Display",
           "19-inch M Light Alloy Wheels",
           "Comfort Access System",
-          "Parking Assistant with Reversing Assistant"
+          "Parking Assistant with Reversing Assistant",
         ],
       },
     ];
@@ -192,7 +197,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?q=80&w=1600&auto=format&fit=crop",
           // Back angle
           "https://images.unsplash.com/photo-1618843479619-f3efabebfb26?q=80&w=1600&auto=format&fit=crop",
-        ]
+        ],
       },
       {
         slug: "2022-porsche-911-gt3",
@@ -207,7 +212,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           "https://images.unsplash.com/photo-1611859328053-3cbc9bf716c6?q=80&w=1600&auto=format&fit=crop",
           // Wheel detail
           "https://images.unsplash.com/photo-1596766442650-6a978fdece09?q=80&w=1600&auto=format&fit=crop",
-        ]
+        ],
       },
       {
         slug: "2024-land-rover-range-rover",
@@ -222,7 +227,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           "https://images.unsplash.com/photo-1617469767053-d3b523a0b982?q=80&w=1600&auto=format&fit=crop",
           // Front grille detail
           "https://images.unsplash.com/photo-1594186591040-3b60f1c6df89?q=80&w=1600&auto=format&fit=crop",
-        ]
+        ],
       },
       {
         slug: "2021-bmw-m340i-xdrive",
@@ -237,19 +242,19 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           "https://images.unsplash.com/photo-1610940562814-c48c903fb852?q=80&w=1600&auto=format&fit=crop",
           // Headlight detail
           "https://images.unsplash.com/photo-1593460354583-4224ab273467?q=80&w=1600&auto=format&fit=crop",
-        ]
-      }
+        ],
+      },
     ];
 
     for (const item of carImagesData) {
       const carId = carIds[item.slug];
       if (!carId) continue;
-      
+
       for (let i = 0; i < item.images.length; i++) {
         await ctx.db.insert("car_images", {
           car_id: carId,
           url: item.images[i],
-          alt: `${item.slug.replace(/-/g, ' ')} view ${i + 1}`,
+          alt: `${item.slug.replace(/-/g, " ")} view ${i + 1}`,
           sort_order: i,
         });
       }
@@ -292,8 +297,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
           car: "2022 BMW 3 Series",
         },
         {
-          quote:
-            "Sold my Audi through SHYN RIDE. Fair quote, same-day payment. No drama.",
+          quote: "Sold my Audi through SHYN RIDE. Fair quote, same-day payment. No drama.",
           name: "Arjun S.",
           car: "Sold 2019 Audi Q5",
         },
@@ -336,9 +340,11 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
         client_name: "Vikram & Ananya R.",
         location: "Indiranagar, Bangalore",
         car_title: "Porsche 911 Carrera S (992)",
-        review: "SHYN RIDE made purchasing my dream 911 smooth and unhurried. The 150-point inspection report gave us total peace of mind!",
+        review:
+          "SHYN RIDE made purchasing my dream 911 smooth and unhurried. The 150-point inspection report gave us total peace of mind!",
         rating: 5,
-        image_url: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?q=80&w=1200&auto=format&fit=crop",
+        image_url:
+          "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?q=80&w=1200&auto=format&fit=crop",
         delivery_date: "July 2026",
         order: 1,
       },
@@ -346,9 +352,11 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
         client_name: "Rohan & Sneha Kapoor",
         location: "UB City, Bangalore",
         car_title: "BMW M4 Competition Coupe",
-        review: "Outstanding white-glove service. From home test drive to instant RTO transfer, the experience was truly VIP grade.",
+        review:
+          "Outstanding white-glove service. From home test drive to instant RTO transfer, the experience was truly VIP grade.",
         rating: 5,
-        image_url: "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=1200&auto=format&fit=crop",
+        image_url:
+          "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=1200&auto=format&fit=crop",
         delivery_date: "June 2026",
         order: 2,
       },
@@ -356,9 +364,11 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
         client_name: "Dr. Siddharth Nair",
         location: "Koramangala, Bangalore",
         car_title: "Mercedes-AMG G63 V8 Biturbo",
-        review: "Mint condition vehicle, transparent history, and seamless delivery directly to my doorstep. Highly recommended!",
+        review:
+          "Mint condition vehicle, transparent history, and seamless delivery directly to my doorstep. Highly recommended!",
         rating: 5,
-        image_url: "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?q=80&w=1200&auto=format&fit=crop",
+        image_url:
+          "https://images.unsplash.com/photo-1520050206274-a1ae44613e6d?q=80&w=1200&auto=format&fit=crop",
         delivery_date: "May 2026",
         order: 3,
       },
@@ -372,7 +382,7 @@ It is the ultimate sleeper sedan—comfortable and quiet for the daily commute, 
   return { message: "Seeded successfully with delivery testimonials" };
 }
 
-export const forceSeedCars = mutation({
+export const forceSeedCars = internalMutation({
   handler: async (ctx) => {
     // Clear only if force seed is explicitly invoked
     const existingCars = await ctx.db.query("cars").collect();
@@ -387,9 +397,8 @@ export const forceSeedCars = mutation({
   },
 });
 
-export const seedImages = mutation({
-  handler: async (ctx) => {
+export const seedImages = internalMutation({
+  handler: async () => {
     return { message: "Images are now seeded directly in seedCars" };
   },
 });
-

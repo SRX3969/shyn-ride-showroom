@@ -2,24 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { formatINR } from "@/lib/utils";
-import { 
-  CarFront, 
-  CircleDollarSign, 
-  MessageSquare, 
+import {
+  CarFront,
+  CircleDollarSign,
+  MessageSquare,
   Timer,
   AlertCircle,
   TrendingUp,
-  Activity
+  Activity,
 } from "lucide-react";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer 
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { formatDistanceToNow } from "date-fns";
 import { getSessionToken } from "@/lib/auth";
 
@@ -83,9 +75,7 @@ function AdminDashboard() {
               <div>
                 <p className="text-sm font-medium text-text-secondary">{stat.title}</p>
                 <h3 className="mt-2 text-2xl font-bold text-text-primary">{stat.value}</h3>
-                {stat.subtext && (
-                  <p className="mt-1 text-xs text-text-tertiary">{stat.subtext}</p>
-                )}
+                {stat.subtext && <p className="mt-1 text-xs text-text-tertiary">{stat.subtext}</p>}
               </div>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-ui/10 text-gold-ui">
                 <stat.icon className="h-5 w-5" />
@@ -104,7 +94,7 @@ function AdminDashboard() {
               Revenue (Last 6 Months)
             </h2>
           </div>
-          
+
           <div className="flex-1 min-h-[300px]">
             {stats.revenueData.every((d: any) => d.revenue === 0) ? (
               <div className="h-full flex flex-col items-center justify-center text-text-tertiary">
@@ -114,24 +104,32 @@ function AdminDashboard() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.revenueData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.1)" />
-                  <XAxis 
-                    dataKey="name" 
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="rgba(255,255,255,0.1)"
+                  />
+                  <XAxis
+                    dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: '#888888', fontSize: 12 }}
+                    tick={{ fill: "#888888", fontSize: 12 }}
                     dy={10}
                   />
-                  <YAxis 
+                  <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: '#888888', fontSize: 12 }}
+                    tick={{ fill: "#888888", fontSize: 12 }}
                     tickFormatter={(val) => `₹${(val / 100000).toFixed(0)}L`}
                   />
-                  <Tooltip 
-                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
-                    contentStyle={{ backgroundColor: '#17181B', borderColor: '#333', borderRadius: '8px' }}
-                    itemStyle={{ color: '#E4BE85' }}
+                  <Tooltip
+                    cursor={{ fill: "rgba(255,255,255,0.05)" }}
+                    contentStyle={{
+                      backgroundColor: "#17181B",
+                      borderColor: "#333",
+                      borderRadius: "8px",
+                    }}
+                    itemStyle={{ color: "#E4BE85" }}
                     formatter={(val: number) => [formatINR(val), "Revenue"]}
                   />
                   <Bar dataKey="revenue" fill="#8C6329" radius={[4, 4, 0, 0]} />
@@ -153,15 +151,22 @@ function AdminDashboard() {
                 <p className="text-sm text-text-tertiary">All listings are performing well.</p>
               ) : (
                 stats.needsAttention.map((car: any) => (
-                  <div key={car.id} className="flex items-start justify-between border-b border-border/50 pb-3 last:border-0 last:pb-0">
+                  <div
+                    key={car.id}
+                    className="flex items-start justify-between border-b border-border/50 pb-3 last:border-0 last:pb-0"
+                  >
                     <div>
-                      <p className="text-sm font-medium text-text-primary">{car.make} {car.model}</p>
-                      <p className="text-xs text-text-secondary mt-1">Listed for {car.daysListed} days • 0 enquiries</p>
+                      <p className="text-sm font-medium text-text-primary">
+                        {car.make} {car.model}
+                      </p>
+                      <p className="text-xs text-text-secondary mt-1">
+                        Listed for {car.daysListed} days • 0 enquiries
+                      </p>
                     </div>
                     <Link
                       to="/admin/inventory"
                       search={{ editCarId: car.id }}
-                      className="text-xs font-bold bg-gold-ui/10 text-gold-ui hover:bg-gold-ui hover:text-white px-3 py-1.5 rounded-lg transition-colors border border-gold-ui/20 whitespace-nowrap"
+                      className="text-xs font-bold bg-gold-ui/10 text-gold-ui hover:bg-gold-ui hover:text-primary-foreground px-3 py-1.5 rounded-lg transition-colors border border-gold-ui/20 whitespace-nowrap"
                     >
                       Mark as Limited Offer
                     </Link>
@@ -182,11 +187,15 @@ function AdminDashboard() {
                 <p className="text-sm text-text-tertiary">No recent activity.</p>
               ) : (
                 activity.map((log: any) => (
-                  <div key={log._id} className="flex items-start gap-3 border-b border-border/50 pb-3 last:border-0 last:pb-0">
+                  <div
+                    key={log._id}
+                    className="flex items-start gap-3 border-b border-border/50 pb-3 last:border-0 last:pb-0"
+                  >
                     <div className="mt-0.5 h-2 w-2 rounded-full bg-gold-ui shrink-0" />
                     <div>
                       <p className="text-sm text-text-primary">
-                        <span className="font-medium text-gold-ui">{log.admin_user}</span> {log.action} {log.entity}
+                        <span className="font-medium text-gold-ui">{log.admin_user}</span>{" "}
+                        {log.action} {log.entity}
                       </p>
                       <p className="text-xs text-text-tertiary mt-1">
                         {formatDistanceToNow(log._creationTime, { addSuffix: true })}

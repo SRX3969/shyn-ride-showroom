@@ -1,5 +1,13 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, CarFront, MessageSquare, LogOut, FileText, BarChart3, Settings } from "lucide-react";
+import {
+  LayoutDashboard,
+  CarFront,
+  MessageSquare,
+  LogOut,
+  FileText,
+  BarChart3,
+  Settings,
+} from "lucide-react";
 import { PageTransition } from "@/components/page-transition";
 import { getSessionToken, clearSessionToken } from "@/lib/auth";
 import { useMutation } from "convex/react";
@@ -38,10 +46,7 @@ export const Route = createFileRoute("/admin")({
   },
   component: AdminLayout,
   head: () => ({
-    meta: [
-      { title: "Admin — SHYN RIDE" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Admin — SHYN RIDE" }, { name: "robots", content: "noindex, nofollow" }],
   }),
 });
 
@@ -76,22 +81,43 @@ function AdminLayout() {
     <PageTransition>
       <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground">
         {/* Mobile Header */}
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/20 bg-background/80 px-6 py-4 backdrop-blur-xl md:hidden">
-          <Link to="/" className="text-xl font-bold tracking-tight text-text-primary">
-            SHYN <span className="text-gold-ui">RIDE</span>
-          </Link>
-          <div className="flex gap-4 overflow-x-auto pb-1">
+        <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md md:hidden">
+          <div className="flex items-center justify-between px-4 py-3">
+            <Link
+              to="/"
+              className="font-display text-xl font-semibold tracking-tight text-text-primary"
+            >
+              SHYN <span className="text-gold-ui">RIDE</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-red-500/40 hover:text-red-500 min-h-[38px]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </button>
+          </div>
+          <nav
+            aria-label="Admin mobile navigation"
+            className="flex gap-1.5 overflow-x-auto px-4 pb-3"
+          >
             {nav.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="shrink-0 text-text-tertiary transition-colors hover:text-gold-ui"
-                activeProps={{ className: "text-gold-ui" }}
+                activeOptions={{ exact: item.exact }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary"
+                activeProps={{
+                  className: "border-gold-ui bg-gold-ui/12 text-gold-ui font-semibold",
+                }}
               >
-                <item.icon className="h-5 w-5" />
+                <item.icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
               </Link>
             ))}
-          </div>
+          </nav>
         </header>
 
         {/* Desktop Sidebar */}
@@ -100,11 +126,9 @@ function AdminLayout() {
             <Link to="/" className="text-xl font-bold tracking-tight text-text-primary">
               SHYN <span className="text-gold-ui">RIDE</span>
             </Link>
-            <div className="mt-1 text-[13px] font-semibold text-text-tertiary">
-              Showroom Admin
-            </div>
+            <div className="mt-1 text-[13px] font-semibold text-text-tertiary">Showroom Admin</div>
           </div>
-          
+
           <nav className="flex-1 space-y-1 px-4 py-4">
             {nav.map((item) => (
               <Link

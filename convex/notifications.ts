@@ -1,10 +1,10 @@
-import { action } from "./_generated/server";
+import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
 
 /**
  * Sends real-time email lead alert to shreeram.prakasan23@gmail.com
  */
-export const sendLeadEmailAlert = action({
+export const sendLeadEmailAlert = internalAction({
   args: {
     leadType: v.string(),
     customerName: v.string(),
@@ -16,7 +16,9 @@ export const sendLeadEmailAlert = action({
     const adminEmail = "shreeram.prakasan23@gmail.com";
     const resendApiKey = process.env.RESEND_API_KEY;
 
-    console.log(`[REAL-TIME LEAD ALERT] To: ${adminEmail} | ${args.leadType} from ${args.customerName} (${args.customerPhone})`);
+    console.log(
+      `[REAL-TIME LEAD ALERT] To: ${adminEmail} | ${args.leadType} from ${args.customerName} (${args.customerPhone})`,
+    );
 
     if (!resendApiKey) {
       console.warn("RESEND_API_KEY is not set in environment variables. Email logged to console.");
@@ -27,7 +29,7 @@ export const sendLeadEmailAlert = action({
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${resendApiKey}`,
+          Authorization: `Bearer ${resendApiKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

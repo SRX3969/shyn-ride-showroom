@@ -10,9 +10,9 @@ interface SEOProps {
 }
 
 export function SEO({
-  title = "SHYN RIDE — Pre-Owned Luxury Car Showroom in Bangalore",
-  description = "Curated luxury pre-owned cars in Bangalore. Porsche, BMW, Mercedes-Benz, Audi & Jaguar. Certified 150-point inspection, warranty & seamless finance.",
-  image = "/og-image.jpg",
+  title = "SHYN RIDE — Curated Pre-Owned Luxury Car Showroom in Bangalore",
+  description = "Curated luxury pre-owned cars in Indiranagar, Bangalore. Porsche, BMW, Mercedes-Benz, Audi & Jaguar. Certified 150-point inspection & concierge service.",
+  image = "/seed/hero-showroom.jpg",
   url = "https://shynride.in",
   jsonLd,
 }: SEOProps) {
@@ -78,22 +78,28 @@ export function SEO({
 /**
  * Returns default LocalBusiness / AutoDealer schema
  */
-export function getAutoDealerSchema() {
+export function getAutoDealerSchema(settings?: {
+  address?: string;
+  phone?: string;
+  email?: string;
+  workingHours?: string;
+}) {
   return {
     "@context": "https://schema.org",
     "@type": "AutoDealer",
     name: "SHYN RIDE",
-    description: "Curated luxury pre-owned cars in Bangalore.",
-    telephone: COMPANY_PHONE_INTL,
-    email: COMPANY_EMAIL,
+    description:
+      "Curated pre-owned luxury car showroom in Indiranagar, Bangalore with 150-point certified inspection.",
+    telephone: settings?.phone || COMPANY_PHONE_INTL,
+    email: settings?.email || COMPANY_EMAIL,
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Main Luxury Corridor",
+      streetAddress: settings?.address || "Indiranagar",
       addressLocality: "Bangalore",
       addressRegion: "Karnataka",
       addressCountry: "IN",
     },
-    openingHours: "Mo-Su 10:00-19:00",
+    openingHours: "Mo-Sa 10:00-20:00",
     url: "https://shynride.in",
   };
 }
@@ -124,7 +130,8 @@ export function getCarVehicleSchema(car: any) {
       price: car.price_inr,
       priceCurrency: "INR",
       itemCondition: "https://schema.org/UsedCondition",
-      availability: car.status === "available" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      availability:
+        car.status === "available" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       seller: {
         "@type": "AutoDealer",
         name: "SHYN RIDE",

@@ -1,5 +1,5 @@
-import { mutation, query, action } from "./_generated/server";
-import { api } from "./_generated/api";
+import { mutation, query, action, internalMutation, internalQuery } from "./_generated/server";
+import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import bcrypt from "bcryptjs";
 import { requireAdmin } from "./lib/requireAdmin";
@@ -28,7 +28,7 @@ export const verifySession = query({
   },
 });
 
-export const getAdminByUsername = query({
+export const getAdminByUsername = internalQuery({
   args: { username: v.string() },
   handler: async (ctx, { username }) => {
     return await ctx.db
@@ -38,10 +38,21 @@ export const getAdminByUsername = query({
   },
 });
 
+export const hasAnyAdmin = internalQuery({
+  handler: async (ctx) => {
+    const first = await ctx.db.query("admin_users").first();
+    return first !== null;
+  },
+});
+
 // Mutations
 
-export const createSession = mutation({
-  args: { admin_id: v.id("admin_users"), token: v.string(), expires_in_days: v.number() },
+export const createSession = internalMutation({
+  args: {
+    admin_id: v.id("admin_users"),
+    token: v.string(),
+    expires_in_days: v.number(),
+  },
   handler: async (ctx, { admin_id, token, expires_in_days }) => {
     const expires_at = Date.now() + expires_in_days * 24 * 60 * 60 * 1000;
     await ctx.db.insert("sessions", {
@@ -67,7 +78,7 @@ export const logout = mutation({
   },
 });
 
-export const logActivity = mutation({
+export const logActivity = internalMutation({
   args: {
     action: v.string(),
     entity: v.string(),
@@ -80,7 +91,7 @@ export const logActivity = mutation({
   },
 });
 
-export const recordLoginAttempt = mutation({
+export const recordLoginAttempt = internalMutation({
   args: {
     username: v.string(),
     ip: v.string(),
@@ -94,18 +105,10 @@ export const recordLoginAttempt = mutation({
   },
 });
 
-export const getRecentLoginAttempts = query({
+export const getRecentLoginAttempts = internalQuery({
   args: { ip: v.string(), username: v.string() },
   handler: async (ctx, { ip, username }) => {
-    // Lock out if 5 failed attempts in the last 10 minutes
     const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
-    
-    // We check by IP or by username
-    const byIp = await ctx.db
-      .query("login_attempts")
-      .withIndex("by_ip", (q) => q.eq("ip", ip))
-      .filter((q) => q.gte(q.field("timestamp"), tenMinutesAgo))
-      .collect();
 
     const byUsername = await ctx.db
       .query("login_attempts")
@@ -113,24 +116,36 @@ export const getRecentLoginAttempts = query({
       .filter((q) => q.gte(q.field("timestamp"), tenMinutesAgo))
       .collect();
 
-    const failedIpCount = byIp.filter((a) => !a.successful).length;
     const failedUserCount = byUsername.filter((a) => !a.successful).length;
+
+    if (!ip || ip === "client-ip") {
+      return failedUserCount;
+    }
+
+    const byIp = await ctx.db
+      .query("login_attempts")
+      .withIndex("by_ip", (q) => q.eq("ip", ip))
+      .filter((q) => q.gte(q.field("timestamp"), tenMinutesAgo))
+      .collect();
+
+    const failedIpCount = byIp.filter((a) => !a.successful).length;
 
     return Math.max(failedIpCount, failedUserCount);
   },
 });
 
-// Setup Initial Admin (Run this once or via a secure seed script)
+// Setup Initial Admin (Only succeeds when no admin users exist yet)
 export const bootstrapAdmin = action({
   args: { username: v.string(), password: v.string() },
   handler: async (ctx, { username, password }) => {
-    const existing = await ctx.runQuery(api.admin.getAdminByUsername, { username });
-    if (existing) throw new Error("Admin already exists");
+    const hasAdmins = await ctx.runQuery(internal.admin.hasAnyAdmin);
+    if (hasAdmins) {
+      throw new Error("Admin already initialized. Sign in as an owner to add users.");
+    }
 
     const password_hash = await bcrypt.hash(password, 12);
-    
-    await ctx.runMutation(api.admin.createAdminUser, {
-      token: "system_seed",
+
+    await ctx.runMutation(internal.admin.createAdminUser, {
       username,
       password_hash,
       role: "owner",
@@ -138,14 +153,39 @@ export const bootstrapAdmin = action({
   },
 });
 
-export const createAdminUser = mutation({
-  args: { token: v.string(), username: v.string(), password_hash: v.string(), role: v.string() },
+// Create additional admin user (requires active admin session)
+export const createAdmin = action({
+  args: {
+    token: v.string(),
+    username: v.string(),
+    password: v.string(),
+    role: v.union(v.literal("owner"), v.literal("manager"), v.literal("staff")),
+  },
+  handler: async (ctx, { token, username, password, role }) => {
+    const caller = await ctx.runQuery(api.admin.verifySession, { token });
+    if (!caller) throw new Error("Not authenticated");
+
+    const existing = await ctx.runQuery(internal.admin.getAdminByUsername, {
+      username,
+    });
+    if (existing) throw new Error("Username already exists");
+
+    const password_hash = await bcrypt.hash(password, 12);
+    await ctx.runMutation(internal.admin.createAdminUser, {
+      username,
+      password_hash,
+      role,
+    });
+  },
+});
+
+export const createAdminUser = internalMutation({
+  args: { username: v.string(), password_hash: v.string(), role: v.string() },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx, args.token);
     await ctx.db.insert("admin_users", {
       username: args.username,
       password_hash: args.password_hash,
-      role: args.role
+      role: args.role,
     });
   },
 });
@@ -154,29 +194,46 @@ export const login = action({
   args: { username: v.string(), password: v.string(), ip: v.string() },
   handler: async (ctx, { username, password, ip }) => {
     // Check rate limit first
-    const failedAttempts = await ctx.runQuery(api.admin.getRecentLoginAttempts, { ip, username });
+    const failedAttempts = await ctx.runQuery(internal.admin.getRecentLoginAttempts, {
+      ip,
+      username,
+    });
     if (failedAttempts >= 5) {
       throw new Error("Too many failed login attempts. Please try again later.");
     }
 
-    const admin = await ctx.runQuery(api.admin.getAdminByUsername, { username });
+    const admin = await ctx.runQuery(internal.admin.getAdminByUsername, {
+      username,
+    });
     if (!admin) {
-      await ctx.runMutation(api.admin.recordLoginAttempt, { username, ip, successful: false });
+      await ctx.runMutation(internal.admin.recordLoginAttempt, {
+        username,
+        ip,
+        successful: false,
+      });
       throw new Error("Invalid username or password");
     }
 
     const isValid = await bcrypt.compare(password, admin.password_hash);
     if (!isValid) {
-      await ctx.runMutation(api.admin.recordLoginAttempt, { username, ip, successful: false });
+      await ctx.runMutation(internal.admin.recordLoginAttempt, {
+        username,
+        ip,
+        successful: false,
+      });
       throw new Error("Invalid username or password");
     }
 
     // Success! Record attempt
-    await ctx.runMutation(api.admin.recordLoginAttempt, { username, ip, successful: true });
+    await ctx.runMutation(internal.admin.recordLoginAttempt, {
+      username,
+      ip,
+      successful: true,
+    });
 
     // Generate session token
     const token = crypto.randomUUID();
-    await ctx.runMutation(api.admin.createSession, {
+    await ctx.runMutation(internal.admin.createSession, {
       admin_id: admin._id,
       token,
       expires_in_days: 7, // 1 week session
@@ -191,7 +248,7 @@ export const listAdmins = query({
   handler: async (ctx, { token }) => {
     await requireAdmin(ctx, token);
     const admins = await ctx.db.query("admin_users").collect();
-    return admins.map(({ password_hash, ...safe }) => safe);
+    return admins.map(({ password_hash: _ph, ...safe }) => safe);
   },
 });
 
@@ -203,14 +260,14 @@ export const deleteAdmin = mutation({
     const allAdmins = await ctx.db.query("admin_users").collect();
     const target = await ctx.db.get(id);
     if (!target) throw new Error("Admin not found");
-    
+
     if (target.role === "owner") {
-      const owners = allAdmins.filter(a => a.role === "owner");
+      const owners = allAdmins.filter((a) => a.role === "owner");
       if (owners.length <= 1) {
         throw new Error("Cannot delete the last owner");
       }
     }
-    
+
     await ctx.db.delete(id);
   },
 });
@@ -218,15 +275,20 @@ export const deleteAdmin = mutation({
 export const changePassword = action({
   args: { token: v.string(), id: v.id("admin_users"), new_password: v.string() },
   handler: async (ctx, { token, id, new_password }) => {
+    const caller = await ctx.runQuery(api.admin.verifySession, { token });
+    if (!caller) throw new Error("Not authenticated");
+
     const password_hash = await bcrypt.hash(new_password, 12);
-    await ctx.runMutation(api.admin.updateAdminPassword, { token, id, password_hash });
+    await ctx.runMutation(internal.admin.updateAdminPassword, {
+      id,
+      password_hash,
+    });
   },
 });
 
-export const updateAdminPassword = mutation({
-  args: { token: v.string(), id: v.id("admin_users"), password_hash: v.string() },
-  handler: async (ctx, { token, id, password_hash }) => {
-    await requireAdmin(ctx, token);
+export const updateAdminPassword = internalMutation({
+  args: { id: v.id("admin_users"), password_hash: v.string() },
+  handler: async (ctx, { id, password_hash }) => {
     await ctx.db.patch(id, { password_hash });
   },
 });

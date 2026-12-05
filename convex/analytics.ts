@@ -27,7 +27,8 @@ export const getMetrics = query({
     await requireAdmin(ctx, token);
 
     const allEvents = await ctx.db.query("analytics_events").collect();
-    const cars = await ctx.db.query("cars").filter((q) => q.eq(q.field("is_deleted"), undefined)).collect();
+    const rawCars = await ctx.db.query("cars").collect();
+    const cars = rawCars.filter((c) => !c.is_deleted && !c.deleted_at);
     const enquiries = await ctx.db.query("enquiries").collect();
 
     // Aggregates

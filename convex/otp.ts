@@ -1,5 +1,6 @@
-import { action, mutation, query } from "./_generated/server";
+import { action, internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 
 // Comprehensive disposable email domain blacklist
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
@@ -22,50 +23,97 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
 ]);
 
 // Dummy phone blacklisted patterns
-const DUMMY_PHONE_PATTERNS = [
-  "1234567890",
-  "0987654321",
-  "9876543210",
-  "0123456789",
-];
+const DUMMY_PHONE_PATTERNS = ["1234567890", "0987654321", "9876543210", "0123456789"];
 
-export function validatePhoneAndEmail(phone: string, email?: string) {
-  const cleanPhone = phone.replace(/\D/g, "");
+/**
+ * Normalizes contact information for consistent indexing and lookup
+ */
+export function normalizeContact(contact: string): string {
+  const trimmed = contact.trim();
+  if (trimmed.includes("@")) {
+    return trimmed.toLowerCase();
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  return digits;
+}
 
-  // Require 10 digits for Indian standard (or 10-12 digits international)
-  if (cleanPhone.length !== 10) {
-    return { valid: false, message: "Please enter a valid 10-digit mobile number." };
+/**
+ * Generates a cryptographically strong, unique 6-digit OTP code (100000 - 999999)
+ */
+export function generateSecureOtp(): string {
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    const code = 100000 + (array[0] % 900000);
+    return code.toString();
+  }
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+export function validateEmailAddress(email: string) {
+  const cleanEmail = email.trim().toLowerCase();
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  if (!emailRegex.test(cleanEmail)) {
+    return { valid: false, message: "Please enter a valid email address." };
   }
 
-  // Reject phone numbers starting with 0-5 for Indian mobile numbers
-  if (!/^[6-9]/.test(cleanPhone)) {
-    return { valid: false, message: "Mobile number must start with 6, 7, 8, or 9." };
+  const domain = cleanEmail.split("@")[1];
+  if (!domain || DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+    return {
+      valid: false,
+      message: "Temporary or disposable email addresses are not allowed.",
+    };
   }
 
-  // Reject all identical digits (e.g. 9999999999, 0000000000)
-  if (/^(\d)\1{9}$/.test(cleanPhone)) {
-    return { valid: false, message: "Please enter a valid mobile number." };
+  const handle = cleanEmail.split("@")[0];
+  if (["test", "asdf", "abc", "123", "admin", "null", "undefined", "dummy"].includes(handle)) {
+    return {
+      valid: false,
+      message: "Please provide your genuine personal or business email.",
+    };
+  }
+
+  return { valid: true };
+}
+
+export function validatePhoneAndEmail(phone?: string, email?: string) {
+  if (phone !== undefined) {
+    const cleanPhone = normalizeContact(phone);
+
+    if (cleanPhone.length !== 10) {
+      return {
+        valid: false,
+        message: "Please enter a valid 10-digit mobile number.",
+      };
+    }
+
+    if (!/^[6-9]/.test(cleanPhone)) {
+      return {
+        valid: false,
+        message: "Mobile number must start with 6, 7, 8, or 9.",
+      };
+    }
+
+    if (DUMMY_PHONE_PATTERNS.includes(cleanPhone)) {
+      return {
+        valid: false,
+        message: "Please enter a genuine personal mobile number.",
+      };
+    }
+
+    if (/^(\d)\1{9}$/.test(cleanPhone)) {
+      return {
+        valid: false,
+        message: "Please enter a valid mobile number.",
+      };
+    }
   }
 
   if (email && email.trim() !== "") {
-    const cleanEmail = email.trim().toLowerCase();
-    
-    // RFC 5322 pattern check
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(cleanEmail)) {
-      return { valid: false, message: "Please enter a valid email address." };
-    }
-
-    const domain = cleanEmail.split("@")[1];
-    if (!domain || DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
-      return { valid: false, message: "Temporary or disposable email addresses are not allowed." };
-    }
-
-    // Check suspicious dummy handles
-    const handle = cleanEmail.split("@")[0];
-    if (["test", "asdf", "abc", "123", "admin", "null", "undefined", "dummy"].includes(handle)) {
-      return { valid: false, message: "Please provide your genuine personal or business email." };
-    }
+    return validateEmailAddress(email);
   }
 
   return { valid: true };
@@ -85,35 +133,37 @@ export const validateContact = query({
 });
 
 /**
- * Generate and send OTP to phone or email
+ * Generate and send a unique OTP to phone and/or email
  */
 export const sendOtp = action({
   args: {
-    contact: v.string(), // phone or email
+    contact: v.string(), // primary contact (phone or email)
     type: v.string(), // "phone" | "email"
+    email: v.optional(v.string()), // secondary email if contact is phone
   },
   handler: async (ctx, args) => {
-    const contactClean = args.contact.trim();
+    const contactClean = normalizeContact(args.contact);
+    const emailClean = args.email
+      ? args.email.trim().toLowerCase()
+      : args.contact.includes("@")
+        ? args.contact.trim().toLowerCase()
+        : undefined;
+    const phoneClean = !args.contact.includes("@") ? normalizeContact(args.contact) : undefined;
 
-    // Perform validation check first
-    let validationResult;
-    if (args.type === "phone") {
-      validationResult = validatePhoneAndEmail(contactClean, undefined);
-    } else {
-      validationResult = validatePhoneAndEmail("9876543210", contactClean);
-    }
+    // Perform validation check without dummy phone fallback
+    const validationResult = validatePhoneAndEmail(phoneClean, emailClean);
 
     if (!validationResult.valid) {
       return { ok: false, error: validationResult.message };
     }
 
-    // Generate random 6-digit OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate unique, cryptographically secure 6-digit OTP
+    const code = generateSecureOtp();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
 
     // Save OTP to DB via internal mutation helper
-    await ctx.runMutation(api.otp.storeOtpRecord, {
-      contact: contactClean.toLowerCase(),
+    await ctx.runMutation(internal.otp.storeOtpRecord, {
+      contact: contactClean,
       type: args.type,
       code,
       expiresAt,
@@ -123,26 +173,24 @@ export const sendOtp = action({
     let sentViaSms = false;
 
     // 1. Send SMS OTP if contact is a phone number
-    if (args.type === "phone" || !contactClean.includes("@")) {
+    if (phoneClean && phoneClean.length === 10) {
       const fast2smsKey = process.env.FAST2SMS_API_KEY;
       const twilioSid = process.env.TWILIO_ACCOUNT_SID;
       const twilioToken = process.env.TWILIO_AUTH_TOKEN;
       const twilioFrom = process.env.TWILIO_PHONE_NUMBER;
-
-      const cleanPhone = contactClean.replace(/\D/g, "");
 
       if (fast2smsKey) {
         try {
           let smsRes = await fetch("https://www.fast2sms.com/dev/bulkV2", {
             method: "POST",
             headers: {
-              "authorization": fast2smsKey,
+              authorization: fast2smsKey,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               variables_values: code,
               route: "otp",
-              numbers: cleanPhone,
+              numbers: phoneClean,
             }),
           });
           let smsData = await smsRes.json();
@@ -153,15 +201,15 @@ export const sendOtp = action({
             smsRes = await fetch("https://www.fast2sms.com/dev/bulkV2", {
               method: "POST",
               headers: {
-                "authorization": fast2smsKey,
+                authorization: fast2smsKey,
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
                 route: "q",
-                message: `${code} is your SHYN RIDE showroom verification code.`,
+                message: `Your SHYN RIDE verification code is ${code}.\n\n@shynride.in #${code}`,
                 language: "english",
                 flash: 0,
-                numbers: cleanPhone,
+                numbers: phoneClean,
               }),
             });
             smsData = await smsRes.json();
@@ -182,15 +230,15 @@ export const sendOtp = action({
             {
               method: "POST",
               headers: {
-                "Authorization": `Basic ${auth}`,
+                Authorization: `Basic ${auth}`,
                 "Content-Type": "application/x-www-form-urlencoded",
               },
               body: new URLSearchParams({
-                To: `+91${cleanPhone}`,
+                To: `+91${phoneClean}`,
                 From: twilioFrom,
-                Body: `${code} is your SHYN RIDE showroom verification code.`,
+                Body: `Your SHYN RIDE verification code is ${code}.\n\n@shynride.in #${code}`,
               }),
-            }
+            },
           );
           const twData = await twilioRes.json();
           if (twData.sid) sentViaSms = true;
@@ -201,20 +249,20 @@ export const sendOtp = action({
       }
     }
 
-    // 2. Send email OTP if type is email or if contact contains @
-    if (args.type === "email" || contactClean.includes("@")) {
+    // 2. Send email OTP if email is provided
+    if (emailClean) {
       const resendApiKey = process.env.RESEND_API_KEY;
       if (resendApiKey) {
         try {
-          await fetch("https://api.resend.com/emails", {
+          const res = await fetch("https://api.resend.com/emails", {
             method: "POST",
             headers: {
-              "Authorization": `Bearer ${resendApiKey}`,
+              Authorization: `Bearer ${resendApiKey}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
               from: "SHYN RIDE Verification <onboarding@resend.dev>",
-              to: [contactClean],
+              to: [emailClean],
               subject: `${code} is your SHYN RIDE Verification Code`,
               html: `
                 <div style="font-family: Arial, sans-serif; padding: 24px; background-color: #0f1012; color: #ffffff; border-radius: 12px; max-width: 500px; margin: 0 auto; border: 1px solid #2a2d34;">
@@ -228,25 +276,35 @@ export const sendOtp = action({
               `,
             }),
           });
-          sentViaEmail = true;
+          const resData = await res.json();
+          if (res.ok && resData.id) {
+            sentViaEmail = true;
+          } else {
+            console.warn("[RESEND EMAIL SEND WARNING]", resData);
+          }
         } catch (err) {
           console.error("Resend OTP send error:", err);
         }
       }
     }
 
-    console.log(`[OTP GENERATED] Contact: ${contactClean} | Code: ${code} | SentViaSms: ${sentViaSms} | SentViaEmail: ${sentViaEmail}`);
+    console.log(
+      `[OTP GENERATED] Contact: ${contactClean} | Code: ${code} | SentViaSms: ${sentViaSms} | SentViaEmail: ${sentViaEmail}`,
+    );
 
     const isLiveSent = sentViaSms || sentViaEmail;
 
     return {
       ok: true,
-      message: sentViaSms
-        ? `OTP SMS sent to ${contactClean}`
-        : sentViaEmail
-        ? `OTP email sent to ${contactClean}`
-        : `OTP generated for ${contactClean}`,
-      // Expose devCode ONLY if live SMS/Email API is not configured
+      message:
+        sentViaSms && sentViaEmail
+          ? `OTP sent to ${contactClean} & ${emailClean}`
+          : sentViaSms
+            ? `OTP SMS sent to ${contactClean}`
+            : sentViaEmail
+              ? `OTP email sent to ${emailClean}`
+              : `OTP code generated`,
+      // Expose devCode ONLY if live SMS/Email API is not configured or in sandbox
       devCode: isLiveSent ? undefined : code,
       isLiveSent,
     };
@@ -254,9 +312,9 @@ export const sendOtp = action({
 });
 
 /**
- * Mutation to store newly generated OTP
+ * Internal mutation to store newly generated OTP
  */
-export const storeOtpRecord = mutation({
+export const storeOtpRecord = internalMutation({
   args: {
     contact: v.string(),
     type: v.string(),
@@ -264,7 +322,7 @@ export const storeOtpRecord = mutation({
     expiresAt: v.number(),
   },
   handler: async (ctx, args) => {
-    const contactKey = args.contact.toLowerCase();
+    const contactKey = normalizeContact(args.contact);
 
     // Invalidate existing active OTPs for this contact
     const existing = await ctx.db
@@ -297,7 +355,7 @@ export const verifyOtp = mutation({
     code: v.string(),
   },
   handler: async (ctx, args) => {
-    const contactKey = args.contact.trim().toLowerCase();
+    const contactKey = normalizeContact(args.contact);
     const records = await ctx.db
       .query("otp_verifications")
       .withIndex("by_contact", (q) => q.eq("contact", contactKey))
@@ -343,7 +401,7 @@ export const isContactVerified = query({
     contact: v.string(),
   },
   handler: async (ctx, args) => {
-    const contactKey = args.contact.trim().toLowerCase();
+    const contactKey = normalizeContact(args.contact);
     const records = await ctx.db
       .query("otp_verifications")
       .withIndex("by_contact", (q) => q.eq("contact", contactKey))
@@ -355,4 +413,29 @@ export const isContactVerified = query({
   },
 });
 
-import { api } from "./_generated/api";
+/**
+ * Server-side guard to enforce and consume a verified OTP on form submission
+ */
+export async function consumeVerifiedOtp(ctx: MutationCtx, phone: string, email?: string) {
+  const candidates = [normalizeContact(phone)];
+  if (email && email.trim()) {
+    candidates.push(normalizeContact(email));
+  }
+
+  for (const contactKey of candidates) {
+    if (!contactKey) continue;
+    const records = await ctx.db
+      .query("otp_verifications")
+      .withIndex("by_contact", (q) => q.eq("contact", contactKey))
+      .collect();
+
+    const verifiedRecord = records.find((r) => r.verified && Date.now() < r.expires_at);
+
+    if (verifiedRecord) {
+      await ctx.db.delete(verifiedRecord._id);
+      return true;
+    }
+  }
+
+  return false;
+}

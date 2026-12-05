@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { formatINR, formatKm } from "@/lib/format";
@@ -28,11 +28,37 @@ export type CarCardData = {
   cover_url: string | null;
 };
 
-export function CarCard({ car, className = "" }: { car: CarCardData; className?: string }) {
+export interface EmiSettings {
+  emiDownPaymentPct: number;
+  emiAnnualRatePct: number;
+  emiTenureMonths: number;
+}
+
+export function CarCard({
+  car,
+  settings: passedSettings,
+  className = "",
+}: {
+  car: CarCardData;
+  settings?: EmiSettings;
+  className?: string;
+}) {
   const title = `${car.year} ${car.make} ${car.model}`;
-  const settings = useQuery(api.settings.get);
-  const emi = settings ? calculateEMI(car.price_inr, settings.emiDownPaymentPct, settings.emiAnnualRatePct, settings.emiTenureMonths) : 0;
+  const queriedSettings = useQuery(api.settings.get, passedSettings ? "skip" : {});
+  const settings = passedSettings ?? queriedSettings;
+  const emi = settings
+    ? calculateEMI(
+        car.price_inr,
+        settings.emiDownPaymentPct,
+        settings.emiAnnualRatePct,
+        settings.emiTenureMonths,
+      )
+    : 0;
   const [imgSrc, setImgSrc] = useState<string>(car.cover_url || fallbackCarImg);
+
+  useEffect(() => {
+    setImgSrc(car.cover_url || fallbackCarImg);
+  }, [car.cover_url]);
 
   const specParts = [
     car.year,
@@ -46,67 +72,67 @@ export function CarCard({ car, className = "" }: { car: CarCardData; className?:
     <Link
       to="/inventory/$slug"
       params={{ slug: car.slug }}
-      className={`group block rounded-xl overflow-hidden bg-surface shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-all duration-300 hover:shadow-xl ${className}`}
+      className={`group flex h-full flex-col rounded-xl overflow-hidden border border-border/80 bg-surface transition-all duration-300 hover:border-gold-ui/60 hover:shadow-lg ${className}`}
     >
-      {/* 1. Image container (4:3 aspect ratio, rounded-t-xl, no border) */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-card">
+      {/* 1. Media header (locked 4:3 aspect ratio) */}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-background">
         <img
           src={imgSrc}
-          alt={`${title} — photo`}
+          alt={`${title}${car.variant ? ` ${car.variant}` : ""}`}
           loading="lazy"
+          width={800}
+          height={600}
           onError={() => setImgSrc(fallbackCarImg)}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+          className="block h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
-        <div className="chrome-sweep-inner" />
 
         {/* On-image status / featured badge top-left */}
         {car.status !== "available" ? (
-          <div className="absolute left-3 top-3 z-10 rounded-full bg-black/70 backdrop-blur-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-champagne">
+          <div className="absolute left-3 top-3 z-10 rounded-md bg-black/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
             {car.status}
           </div>
         ) : car.featured ? (
-          <div className="absolute left-3 top-3 z-10 rounded-full bg-black/70 backdrop-blur-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
+          <div className="absolute left-3 top-3 z-10 rounded-md bg-black/75 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
             Featured
           </div>
         ) : null}
 
-        {/* On-image price bold pill bottom-right */}
-        <div className="absolute bottom-3 right-3 z-10 rounded-full bg-black/80 backdrop-blur-md px-3 py-1 text-xs sm:text-sm font-bold text-white shadow-md">
+        {/* On-image price pill bottom-right */}
+        <div className="tabular absolute bottom-3 right-3 z-10 rounded-md bg-black/85 px-3 py-1.5 text-xs sm:text-sm font-bold text-white shadow-sm">
           {formatINR(car.price_inr)}
           {car.price_negotiable && (
-            <span className="ml-1 text-[10px] font-normal text-white/80">· Neg.</span>
+            <span className="ml-1.5 text-[10px] font-medium text-white/80">· Neg.</span>
           )}
         </div>
       </div>
 
-      {/* 2. Below image: max 3 clean text elements without boxes/borders */}
-      <div className="p-4 space-y-1.5">
-        {/* Line 1: Model name */}
-        <div className="font-bold text-base text-text-primary truncate leading-tight">
-          {car.make} {car.model}{" "}
-          {car.variant && (
-            <span className="font-normal text-text-secondary text-sm">
-              {car.variant}
-            </span>
-          )}
+      {/* 2. Uniform card body */}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="min-w-0">
+          <div className="font-display text-xl font-semibold text-text-primary truncate leading-snug">
+            {car.make} {car.model}
+          </div>
+          <div className="mt-0.5 min-h-[1.25rem] text-xs font-medium text-text-secondary truncate">
+            {car.variant || `${car.year} ${car.body_type}`}
+          </div>
         </div>
 
-        {/* Line 2: Compact spec line using middot separators */}
-        <div className="text-xs text-text-secondary font-medium truncate capitalize">
+        {/* Compact spec line */}
+        <div className="mt-2.5 text-xs text-text-secondary truncate capitalize">
           {specParts.join(" · ")}
         </div>
 
-        {/* Line 3: EMI & View Details link */}
-        <div className="pt-1 flex items-center justify-between text-xs">
+        {/* Footer pushed evenly to bottom */}
+        <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-border/50 text-xs">
           {emi > 0 ? (
-            <span className="text-text-tertiary">
-              EMI from <span className="font-medium text-text-secondary">{formatINR(emi)}/mo</span>
+            <span className="tabular text-text-tertiary truncate">
+              EMI <span className="font-semibold text-text-secondary">{formatINR(emi)}/mo</span>
             </span>
           ) : (
-            <span className="text-text-tertiary">Certified luxury</span>
+            <span className="text-text-tertiary">150-pt certified</span>
           )}
-          <span className="font-bold text-gold-ui group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-            View details <ArrowRight className="h-3 w-3 inline" />
+          <span className="shrink-0 font-semibold text-gold-ui transition-transform duration-200 group-hover:translate-x-0.5 flex items-center gap-1">
+            View details <ArrowRight className="h-3.5 w-3.5" />
           </span>
         </div>
       </div>

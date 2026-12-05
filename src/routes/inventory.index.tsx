@@ -7,9 +7,10 @@ import { CarCard } from "@/components/car-card";
 import { FloatingActions } from "@/components/floating-actions";
 import { SkeletonCard } from "@/components/skeleton";
 import { PageTransition } from "@/components/page-transition";
+import { SEO } from "@/components/seo";
 import { useScrollReveal, useStaggerReveal } from "@/hooks/useScrollReveal";
-import { useState, useEffect } from "react";
-import { Search, SlidersHorizontal, RotateCw, MapPin, X, Filter, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search, SlidersHorizontal, X, Filter } from "lucide-react";
 
 const searchSchema = z.object({
   bodyType: z.string().optional(),
@@ -18,33 +19,29 @@ const searchSchema = z.object({
   transmission: z.string().optional(),
   minPrice: z.number().optional(),
   maxPrice: z.number().optional(),
-  sort: z
-    .enum(["newest", "price_asc", "price_desc", "year_desc"])
-    .optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc", "year_desc"]).optional(),
 });
 
-export const Route = createFileRoute("/inventory/")(
-  {
-    validateSearch: searchSchema,
-    component: InventoryPage,
-    head: () => ({
-      meta: [
-        { title: "Inventory — SHYN RIDE" },
-        {
-          name: "description",
-          content:
-            "Browse our curated pre-owned luxury inventory in Bangalore. Filter by make, body style, fuel and budget.",
-        },
-        { property: "og:title", content: "Inventory — SHYN RIDE" },
-        { property: "og:url", content: "/inventory" },
-      ],
-      links: [{ rel: "canonical", href: "/inventory" }],
-    }),
-  },
-);
+export const Route = createFileRoute("/inventory/")({
+  validateSearch: searchSchema,
+  component: InventoryPage,
+  head: () => ({
+    meta: [
+      { title: "Inventory — SHYN RIDE" },
+      {
+        name: "description",
+        content:
+          "Browse our curated pre-owned luxury inventory in Bangalore. Filter by make, body style, fuel and budget.",
+      },
+      { property: "og:title", content: "Inventory — SHYN RIDE" },
+      { property: "og:url", content: "/inventory" },
+    ],
+    links: [{ rel: "canonical", href: "/inventory" }],
+  }),
+});
 
 const BODY_TYPES = ["Sedan", "SUV", "Coupe", "Convertible"];
-const MAKES = ["BMW", "Mercedes-Benz", "Porsche", "Land Rover", "Audi"];
+const MAKES = ["BMW", "Mercedes-Benz", "Porsche", "Land Rover", "Audi", "Jaguar"];
 const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"];
 const TRANSMISSIONS = ["Automatic", "Manual"];
 
@@ -53,10 +50,8 @@ function InventoryPage() {
   const navigate = Route.useNavigate();
 
   const [showMobileFilter, setShowMobileFilter] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [pullY, setPullY] = useState(0);
-  const [touchStartY, setTouchStartY] = useState<number | null>(null);
 
+  const settings = useQuery(api.settings.get);
   const cars = useQuery(api.cars.list, {
     bodyType: search.bodyType,
     make: search.make,
@@ -67,105 +62,83 @@ function InventoryPage() {
     sort: search.sort,
   });
 
-  const { ref: headerRef, isVisible: headerVisible } =
-    useScrollReveal<HTMLDivElement>();
-  const { containerRef, visibleItems } = useStaggerReveal(
-    cars?.length ?? 0,
-  );
+  const { ref: headerRef, isVisible: headerVisible } = useScrollReveal<HTMLDivElement>();
+  const { containerRef, visibleItems } = useStaggerReveal(cars?.length ?? 0);
+
+  useEffect(() => {
+    if (!showMobileFilter) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowMobileFilter(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showMobileFilter]);
 
   const update = (patch: Partial<z.infer<typeof searchSchema>>) => {
-    navigate({ search: (s: any) => ({ ...s, ...patch }) as any });
+    navigate({
+      search: (s) => ({ ...s, ...patch }) as z.infer<typeof searchSchema>,
+    });
   };
 
-  const hasFilters = search.bodyType || search.make || search.fuelType || search.transmission;
+  const activeFilterCount = [
+    search.bodyType,
+    search.make,
+    search.fuelType,
+    search.transmission,
+    search.minPrice !== undefined || search.maxPrice !== undefined ? "price" : undefined,
+  ].filter(Boolean).length;
 
-  // Touch Pull-To-Refresh
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (window.scrollY === 0) {
-      setTouchStartY(e.touches[0].clientY);
-    }
-  };
+  const hasFilters = activeFilterCount > 0;
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartY !== null && window.scrollY === 0) {
-      const currentY = e.touches[0].clientY;
-      const diff = currentY - touchStartY;
-      if (diff > 0) {
-        setPullY(Math.min(diff * 0.4, 80));
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (pullY > 50) {
-      setRefreshing(true);
-      setTimeout(() => {
-        setRefreshing(false);
-        setPullY(0);
-      }, 1000);
-    } else {
-      setPullY(0);
-    }
-    setTouchStartY(null);
+  const clearAllFilters = () => {
+    navigate({
+      search: { sort: search.sort } as z.infer<typeof searchSchema>,
+    });
   };
 
   return (
     <PageTransition>
-      <div 
-        className="min-h-screen bg-background text-foreground relative"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
-        {/* Pull to refresh indicator */}
-        {(pullY > 0 || refreshing) && (
-          <div 
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full glass bg-card/80 border border-gold-ui/30 px-4 py-2 text-xs font-bold text-champagne shadow-xl transition-all duration-200"
-            style={{ transform: `translate(-50%, ${pullY}px)` }}
-          >
-            <RotateCw className={`w-4 h-4 ${refreshing ? "animate-spin text-gold-ui" : ""}`} />
-            {refreshing ? "Refreshing inventory..." : pullY > 50 ? "Release to refresh" : "Pull to refresh"}
-          </div>
-        )}
-
+      <div className="min-h-screen bg-background text-foreground relative">
+        <SEO
+          title="Inventory — SHYN RIDE"
+          description="Browse certified pre-owned luxury cars in Indiranagar, Bangalore. Filter by marque, body style, fuel, and budget."
+          url="https://shynride.in/inventory"
+        />
         <Header />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 md:py-16">
-          <div
-            ref={headerRef}
-            className={`sr-hidden ${headerVisible ? "sr-visible" : ""}`}
-          >
-            <div className="flex items-center justify-between">
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 py-8 md:py-14">
+          <div ref={headerRef} className={`sr-hidden ${headerVisible ? "sr-visible" : ""}`}>
+            <div className="flex items-end justify-between gap-4">
               <div>
-                <div className="text-[10px] md:text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
+                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
                   Inventory
                 </div>
-                <h1 className="mt-1 md:mt-4 font-display text-3xl md:text-6xl font-bold">
-                  The <span className="text-gradient-gold">floor.</span>
+                <h1 className="mt-1.5 font-display text-3xl sm:text-4xl md:text-5xl font-semibold">
+                  Available Automobiles
                 </h1>
               </div>
 
-              {/* Mobile Bottom Sheet Filter Trigger */}
               <button
+                type="button"
                 onClick={() => setShowMobileFilter(true)}
-                className="flex lg:hidden items-center gap-2 rounded-xl bg-gold-ui/10 border border-gold-ui/30 px-3.5 py-2 text-xs font-bold text-gold-ui hover:bg-gold-ui/20 transition-all active:scale-95"
+                className="flex lg:hidden items-center gap-2 rounded-lg bg-surface border border-border px-3.5 py-2.5 text-xs font-semibold text-text-primary hover:border-gold-ui transition-colors min-h-[44px]"
               >
-                <Filter className="w-4 h-4" />
-                Filter ({[search.bodyType, search.make, search.fuelType, search.transmission].filter(Boolean).length})
+                <Filter className="w-4 h-4 text-gold-ui" />
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
               </button>
             </div>
 
-            <p className="mt-2 md:mt-4 max-w-xl text-xs md:text-sm text-muted-foreground/70">
+            <p className="mt-2.5 max-w-xl text-sm text-text-secondary">
               {cars === undefined
-                ? "Loading inventory…"
-                : `${cars.length} car${cars.length === 1 ? "" : "s"} available. Every listing is inspected, certified and honestly priced.`}
+                ? "Loading live showroom inventory..."
+                : `${cars.length} vehicle${cars.length === 1 ? "" : "s"} currently available. Every listing is 150-point inspected and transparently priced.`}
             </p>
           </div>
 
-          {/* Filters */}
-          <div className="mt-4 md:mt-12 rounded-2xl border border-border/30 bg-card/20 p-3 md:p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-2 overflow-x-auto pb-2 lg:pb-0 scrollbar-hide">
-                <div className="flex items-center gap-2 text-muted-foreground/50 shrink-0 mr-1">
+          {/* Filter Bar */}
+          <div className="mt-6 md:mt-10 rounded-xl border border-border bg-surface p-3.5 md:p-4">
+            <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                <div className="flex items-center gap-1.5 text-text-tertiary shrink-0 mr-1">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <FilterChip
@@ -178,18 +151,30 @@ function InventoryPage() {
                     key={bt}
                     label={bt}
                     active={search.bodyType === bt}
-                    onClick={() => update({ bodyType: bt })}
+                    onClick={() => update({ bodyType: search.bodyType === bt ? undefined : bt })}
                   />
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t border-border/20 lg:border-0">
+              <div className="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t border-border/60 lg:border-0">
                 <select
+                  aria-label="Filter by make"
+                  value={search.make ?? ""}
+                  onChange={(e) => update({ make: e.target.value || undefined })}
+                  className="hidden lg:block rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-gold-ui focus:outline-none min-h-[40px]"
+                >
+                  <option value="">All makes</option>
+                  {MAKES.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by fuel type"
                   value={search.fuelType ?? ""}
-                  onChange={(e) =>
-                    update({ fuelType: e.target.value || undefined })
-                  }
-                  className="rounded-lg border border-border/30 bg-card/40 px-3 py-2.5 text-[11px] font-bold uppercase tracking-widest text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none hover:border-foreground/20"
+                  onChange={(e) => update({ fuelType: e.target.value || undefined })}
+                  className="hidden sm:block rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-gold-ui focus:outline-none min-h-[40px]"
                 >
                   <option value="">Any fuel</option>
                   {FUELS.map((f) => (
@@ -199,11 +184,10 @@ function InventoryPage() {
                   ))}
                 </select>
                 <select
+                  aria-label="Filter by transmission"
                   value={search.transmission ?? ""}
-                  onChange={(e) =>
-                    update({ transmission: e.target.value || undefined })
-                  }
-                  className="rounded-lg border border-border/30 bg-card/40 px-3 py-2.5 text-[11px] font-bold uppercase tracking-widest text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none hover:border-foreground/20"
+                  onChange={(e) => update({ transmission: e.target.value || undefined })}
+                  className="hidden sm:block rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-gold-ui focus:outline-none min-h-[40px]"
                 >
                   <option value="">Any transmission</option>
                   {TRANSMISSIONS.map((t) => (
@@ -213,72 +197,99 @@ function InventoryPage() {
                   ))}
                 </select>
                 <div className="ml-auto flex items-center gap-2">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/40">
-                    Sort
-                  </span>
+                  <span className="text-xs font-medium text-text-tertiary">Sort:</span>
                   <select
+                    aria-label="Sort inventory"
                     value={search.sort ?? "newest"}
-                    onChange={(e) => update({ sort: e.target.value as any })}
-                    className="rounded-lg border border-border/30 bg-card/40 px-3 py-2.5 text-[11px] font-bold uppercase tracking-widest text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none hover:border-foreground/20"
+                    onChange={(e) =>
+                      update({
+                        sort: e.target.value as z.infer<typeof searchSchema>["sort"],
+                      })
+                    }
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground focus:border-gold-ui focus:outline-none min-h-[40px]"
                   >
                     <option value="newest">Newest</option>
-                    <option value="price_asc">Price · low to high</option>
-                    <option value="price_desc">Price · high to low</option>
-                    <option value="year_desc">Year · newest</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="year_desc">Year: Newest</option>
                   </select>
                 </div>
               </div>
             </div>
+
             {hasFilters && (
-              <button
-                onClick={() =>
-                  navigate({
-                    search: { sort: search.sort } as any,
-                  })
-                }
-                className="mt-3 text-[10px] font-bold uppercase tracking-widest text-champagne/60 transition-colors hover:text-champagne"
-              >
-                ✕ Clear filters
-              </button>
+              <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                  {search.minPrice !== undefined && (
+                    <span className="rounded-md bg-background border border-border px-2.5 py-1">
+                      Min ₹{(search.minPrice / 100000).toFixed(0)}L
+                    </span>
+                  )}
+                  {search.maxPrice !== undefined && (
+                    <span className="rounded-md bg-background border border-border px-2.5 py-1">
+                      Max ₹{(search.maxPrice / 100000).toFixed(0)}L
+                    </span>
+                  )}
+                  {search.make && (
+                    <span className="rounded-md bg-background border border-border px-2.5 py-1">
+                      {search.make}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-gold-ui hover:underline"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Clear all filters
+                </button>
+              </div>
             )}
           </div>
 
           {cars === undefined ? (
-            <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
             </div>
           ) : cars.length === 0 ? (
-            <div className="mt-28 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-border/30 bg-card/30">
-                <Search className="h-8 w-8 text-muted-foreground/30" />
+            <div className="my-16 rounded-2xl border border-border bg-surface p-10 sm:p-16 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-background">
+                <Search className="h-6 w-6 text-text-tertiary" />
               </div>
-              <div className="mt-6 font-display text-2xl">
-                No cars match those filters.
+              <div className="mt-5 font-display text-2xl font-semibold">
+                No vehicles match these filters
               </div>
-              <p className="mt-3 text-sm text-muted-foreground/70">
-                Try widening the search, or{" "}
-                <Link
-                  to="/contact"
-                  className="text-champagne transition-colors hover:text-champagne/80 hover:underline"
-                >
-                  tell us what you are looking for
+              <p className="mt-2 text-sm text-text-secondary">
+                Try clearing a filter or{" "}
+                <Link to="/contact" className="text-gold-ui font-semibold hover:underline">
+                  request bespoke sourcing
                 </Link>
                 .
               </p>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="mt-6 rounded-lg bg-gold-ui px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  Reset filters
+                </button>
+              )}
             </div>
           ) : (
             <div
               ref={containerRef}
-              className="mt-12 grid grid-cols-1 gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3"
+              className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch"
             >
               {cars.map((car, i) => (
                 <div
                   key={car._id}
-                  className={`sr-scale-hidden ${visibleItems[i] ? "sr-scale-visible" : ""}`}
+                  className={`h-full sr-scale-hidden ${visibleItems[i] ? "sr-scale-visible" : ""}`}
                 >
-                  <CarCard car={car} />
+                  <CarCard car={car} settings={settings ?? undefined} />
                 </div>
               ))}
             </div>
@@ -287,25 +298,31 @@ function InventoryPage() {
 
         {/* Mobile Bottom Sheet Filter Modal */}
         {showMobileFilter && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden animate-fade-in">
-            <div className="bg-card border-t border-border rounded-t-3xl p-6 space-y-6 max-h-[85vh] overflow-y-auto animate-slide-up">
-              <div className="flex items-center justify-between pb-3 border-b border-border/40">
-                <div className="flex items-center gap-2 font-display text-xl">
-                  <Filter className="w-5 h-5 text-gold-ui" /> Filter Showroom
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter inventory"
+            className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm lg:hidden"
+          >
+            <div className="bg-surface border-t border-border rounded-t-2xl p-5 space-y-5 max-h-[85dvh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2 font-display text-xl font-semibold">
+                  <Filter className="w-5 h-5 text-gold-ui" /> Filter Collection
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowMobileFilter(false)}
-                  className="p-2 text-muted-foreground hover:text-foreground"
+                  aria-label="Close filter drawer"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-text-secondary hover:bg-background hover:text-text-primary"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Brand Chips */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 block">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2.5">
                   Brand / Make
-                </label>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
                     label="All Makes"
@@ -323,11 +340,10 @@ function InventoryPage() {
                 </div>
               </div>
 
-              {/* Body Type Chips */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 block">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2.5">
                   Body Style
-                </label>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
                     label="All Styles"
@@ -339,17 +355,20 @@ function InventoryPage() {
                       key={bt}
                       label={bt}
                       active={search.bodyType === bt}
-                      onClick={() => update({ bodyType: search.bodyType === bt ? undefined : bt })}
+                      onClick={() =>
+                        update({
+                          bodyType: search.bodyType === bt ? undefined : bt,
+                        })
+                      }
                     />
                   ))}
                 </div>
               </div>
 
-              {/* Fuel Type Chips */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 block">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2.5">
                   Fuel Type
-                </label>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
                     label="Any Fuel"
@@ -361,17 +380,20 @@ function InventoryPage() {
                       key={f}
                       label={f}
                       active={search.fuelType === f}
-                      onClick={() => update({ fuelType: search.fuelType === f ? undefined : f })}
+                      onClick={() =>
+                        update({
+                          fuelType: search.fuelType === f ? undefined : f,
+                        })
+                      }
                     />
                   ))}
                 </div>
               </div>
 
-              {/* Transmission Chips */}
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 block">
+                <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2.5">
                   Transmission
-                </label>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
                     label="Any Transmission"
@@ -383,27 +405,30 @@ function InventoryPage() {
                       key={t}
                       label={t}
                       active={search.transmission === t}
-                      onClick={() => update({ transmission: search.transmission === t ? undefined : t })}
+                      onClick={() =>
+                        update({
+                          transmission: search.transmission === t ? undefined : t,
+                        })
+                      }
                     />
                   ))}
                 </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center gap-3 pt-4 border-t border-border/40">
+              <div className="flex items-center gap-3 pt-4 border-t border-border">
                 {hasFilters && (
                   <button
-                    onClick={() => {
-                      navigate({ search: { sort: search.sort } as any });
-                    }}
-                    className="w-1/3 border border-border rounded-xl py-3 text-xs font-bold text-muted-foreground hover:text-foreground"
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="w-1/3 border border-border rounded-lg py-3 text-xs font-semibold text-text-secondary hover:text-text-primary min-h-[44px]"
                   >
                     Reset
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => setShowMobileFilter(false)}
-                  className="flex-1 bg-gold-ui text-white rounded-xl py-3 text-xs font-bold shadow-lg shadow-gold-ui/20"
+                  className="flex-1 bg-gold-ui text-primary-foreground rounded-lg py-3 text-xs font-semibold min-h-[44px]"
                 >
                   Show Cars ({cars?.length ?? 0})
                 </button>
@@ -430,11 +455,12 @@ function FilterChip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-lg border px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
+      className={`shrink-0 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors min-h-[38px] ${
         active
-          ? "border-champagne bg-champagne text-primary-foreground shadow-md shadow-champagne/20"
-          : "border-border/30 text-muted-foreground/60 hover:border-foreground/20 hover:text-foreground"
+          ? "border-gold-ui bg-gold-ui text-primary-foreground"
+          : "border-border bg-background text-text-secondary hover:border-gold-ui/60 hover:text-foreground"
       }`}
     >
       {label}

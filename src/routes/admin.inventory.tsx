@@ -3,7 +3,18 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useState, useEffect } from "react";
 import { formatINR, formatKm } from "@/lib/utils";
-import { Plus, Edit2, Trash2, Search, Filter, MessageSquare, ChevronLeft, ChevronRight, Check, CarFront } from "lucide-react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Search,
+  Filter,
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  CarFront,
+} from "lucide-react";
 import { toast } from "sonner";
 import { CarFormModal } from "@/components/admin/car-form";
 import { formatDistanceToNow } from "date-fns";
@@ -25,22 +36,22 @@ function AdminInventoryPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [makeFilter, setMakeFilter] = useState<string | undefined>(undefined);
-  
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingCar, setEditingCar] = useState<any | null>(null);
   const [isAdding, setIsAdding] = useState(false);
 
   const token = getSessionToken() || "";
 
-  const inventory = useQuery(api.inventory.list, { 
+  const inventory = useQuery(api.inventory.list, {
     token,
-    page, 
-    limit, 
-    search: search || undefined, 
-    status: statusFilter || undefined, 
-    make: makeFilter || undefined 
+    page,
+    limit,
+    search: search || undefined,
+    status: statusFilter || undefined,
+    make: makeFilter || undefined,
   });
-  
+
   const softDelete = useMutation(api.inventory.softDelete);
   const bulkSoftDelete = useMutation(api.inventory.bulkSoftDelete);
   const updateStatus = useMutation(api.inventory.updateStatus);
@@ -68,8 +79,13 @@ function AdminInventoryPage() {
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedIds.size} cars? This action cannot be undone from the UI.`)) return;
-    
+    if (
+      !confirm(
+        `Are you sure you want to delete ${selectedIds.size} cars? This action cannot be undone from the UI.`,
+      )
+    )
+      return;
+
     try {
       await bulkSoftDelete({ token, ids: Array.from(selectedIds) as any });
       toast.success(`Deleted ${selectedIds.size} cars`);
@@ -96,15 +112,18 @@ function AdminInventoryPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-text-primary">Inventory</h1>
-          <p className="mt-1 text-sm text-text-secondary">Manage showroom vehicles, pricing, and listings.</p>
+          <p className="mt-1 text-sm text-text-secondary">
+            Manage showroom vehicles, pricing, and listings.
+          </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-2 rounded-lg bg-gold-ui px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-gold-ui/90 shadow-sm"
+          className="flex items-center justify-center gap-2 rounded-lg bg-gold-ui px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 min-h-[44px]"
         >
           <Plus className="h-4 w-4" />
           Add Car
@@ -115,7 +134,7 @@ function AdminInventoryPage() {
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
-            <input 
+            <input
               type="text"
               placeholder="Search make, model, reg..."
               value={search}
@@ -125,7 +144,7 @@ function AdminInventoryPage() {
           </div>
           <div className="flex items-center gap-2 bg-background border border-border rounded-lg px-3 py-2">
             <Filter className="h-4 w-4 text-text-tertiary" />
-            <select 
+            <select
               value={statusFilter || ""}
               onChange={(e) => setStatusFilter(e.target.value || undefined)}
               className="bg-transparent text-sm text-text-primary focus:outline-none"
@@ -141,8 +160,10 @@ function AdminInventoryPage() {
 
         {selectedIds.size > 0 && (
           <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-text-secondary">{selectedIds.size} selected</span>
-            <select 
+            <span className="text-sm font-medium text-text-secondary">
+              {selectedIds.size} selected
+            </span>
+            <select
               onChange={(e) => {
                 if (e.target.value === "delete") handleBulkDelete();
                 else if (e.target.value) handleBulkStatus(e.target.value);
@@ -166,9 +187,13 @@ function AdminInventoryPage() {
           <thead className="border-b border-border bg-background">
             <tr>
               <th className="px-6 py-4 w-12">
-                <input 
-                  type="checkbox" 
-                  checked={inventory && inventory.items.length > 0 && selectedIds.size === inventory.items.length}
+                <input
+                  type="checkbox"
+                  checked={
+                    inventory &&
+                    inventory.items.length > 0 &&
+                    selectedIds.size === inventory.items.length
+                  }
                   onChange={toggleAll}
                   className="rounded border-border"
                 />
@@ -184,7 +209,9 @@ function AdminInventoryPage() {
             {inventory === undefined ? (
               <tr>
                 <td colSpan={6} className="px-6 py-12 text-center text-text-tertiary">
-                  <div className="flex justify-center"><div className="h-6 w-6 animate-spin rounded-full border-2 border-gold-ui border-t-transparent" /></div>
+                  <div className="flex justify-center">
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-gold-ui border-t-transparent" />
+                  </div>
                 </td>
               </tr>
             ) : inventory.items.length === 0 ? (
@@ -193,7 +220,9 @@ function AdminInventoryPage() {
                   <div className="flex flex-col items-center justify-center">
                     <CarFront className="h-12 w-12 text-border mb-3" />
                     <p className="text-text-primary font-medium">No cars found in inventory</p>
-                    <p className="text-sm text-text-tertiary mt-1">Adjust filters or add a new car to get started.</p>
+                    <p className="text-sm text-text-tertiary mt-1">
+                      Adjust filters or add a new car to get started.
+                    </p>
                   </div>
                 </td>
               </tr>
@@ -201,8 +230,8 @@ function AdminInventoryPage() {
               inventory.items.map((car: any) => (
                 <tr key={car._id} className="transition-colors hover:bg-border/30 group">
                   <td className="px-6 py-4">
-                    <input 
-                      type="checkbox" 
+                    <input
+                      type="checkbox"
                       checked={selectedIds.has(car._id)}
                       onChange={() => toggleSelect(car._id)}
                       className="rounded border-border"
@@ -212,9 +241,15 @@ function AdminInventoryPage() {
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-12 bg-background rounded-lg border border-border overflow-hidden shrink-0">
                         {car.coverImage ? (
-                          <img src={car.coverImage.url} className="w-full h-full object-cover" alt="" />
+                          <img
+                            src={car.coverImage.url}
+                            className="w-full h-full object-cover"
+                            alt=""
+                          />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-text-tertiary text-[10px]">No img</div>
+                          <div className="w-full h-full flex items-center justify-center text-text-tertiary text-[10px]">
+                            No img
+                          </div>
                         )}
                       </div>
                       <div>
@@ -222,7 +257,8 @@ function AdminInventoryPage() {
                           {car.year} {car.make} {car.model}
                         </div>
                         <div className="text-xs text-text-tertiary mt-0.5">
-                          {car.variant && `${car.variant} • `}{formatKm(car.km)}
+                          {car.variant && `${car.variant} • `}
+                          {formatKm(car.km)}
                           <span className="ml-2 text-gold-ui">Listed {car.daysListed}d ago</span>
                         </div>
                       </div>
@@ -241,10 +277,10 @@ function AdminInventoryPage() {
                         car.status === "available"
                           ? "bg-gold-ui/10 text-gold-ui border border-gold-ui/20"
                           : car.status === "sold"
-                          ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-                          : car.status === "booked"
-                          ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
-                          : "bg-border text-text-secondary border border-border/50"
+                            ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                            : car.status === "booked"
+                              ? "bg-blue-500/10 text-blue-500 border border-blue-500/20"
+                              : "bg-border text-text-secondary border border-border/50"
                       }`}
                     >
                       <option value="draft">Draft</option>
@@ -260,21 +296,29 @@ function AdminInventoryPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                       <button
+                        type="button"
+                        aria-label={`Edit ${car.make} ${car.model}`}
                         onClick={() => setEditingCar(car)}
-                        className="p-2 text-text-tertiary hover:text-gold-ui hover:bg-gold-ui/10 rounded-md transition-colors"
+                        className="p-2 text-text-secondary hover:text-gold-ui hover:bg-gold-ui/10 rounded-md transition-colors"
                         title="Edit"
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
                       <button
+                        type="button"
+                        aria-label={`Delete ${car.make} ${car.model}`}
                         onClick={() => {
-                          if (confirm(`Remove ${car.make} ${car.model}? This removes it from the public site.`)) {
+                          if (
+                            confirm(
+                              `Remove ${car.make} ${car.model}? This removes it from the public site.`,
+                            )
+                          ) {
                             softDelete({ token, id: car._id });
                           }
                         }}
-                        className="p-2 text-text-tertiary hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors"
+                        className="p-2 text-text-secondary hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors"
                         title="Delete"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -291,19 +335,20 @@ function AdminInventoryPage() {
       {inventory && inventory.pages > 1 && (
         <div className="mt-4 flex items-center justify-between">
           <p className="text-sm text-text-secondary">
-            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, inventory.total)} of {inventory.total} entries
+            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, inventory.total)} of{" "}
+            {inventory.total} entries
           </p>
           <div className="flex gap-2">
-            <button 
+            <button
               disabled={page === 1}
-              onClick={() => setPage(p => p - 1)}
+              onClick={() => setPage((p) => p - 1)}
               className="p-2 border border-border rounded-lg bg-surface text-text-primary disabled:opacity-50"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button 
+            <button
               disabled={page === inventory.pages}
-              onClick={() => setPage(p => p + 1)}
+              onClick={() => setPage((p) => p + 1)}
               className="p-2 border border-border rounded-lg bg-surface text-text-primary disabled:opacity-50"
             >
               <ChevronRight className="w-4 h-4" />
@@ -313,10 +358,16 @@ function AdminInventoryPage() {
       )}
 
       {(isAdding || editingCar) && (
-        <CarFormModal 
-          car={editingCar} 
-          onClose={() => { setIsAdding(false); setEditingCar(null); }}
-          onSaved={() => { setIsAdding(false); setEditingCar(null); }}
+        <CarFormModal
+          car={editingCar}
+          onClose={() => {
+            setIsAdding(false);
+            setEditingCar(null);
+          }}
+          onSaved={() => {
+            setIsAdding(false);
+            setEditingCar(null);
+          }}
         />
       )}
     </div>

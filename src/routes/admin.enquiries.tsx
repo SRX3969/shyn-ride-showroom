@@ -16,13 +16,14 @@ function AdminEnquiriesPage() {
   const updateLead = useMutation(api.enquiries.updateLead);
   const [filter, setFilter] = useState("all");
 
-  if (enquiries === undefined) return (
-    <div className="p-8 flex items-center justify-center min-h-[50vh]">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-gold-ui border-t-transparent" />
-    </div>
-  );
+  if (enquiries === undefined)
+    return (
+      <div className="p-8 flex items-center justify-center min-h-[50vh]">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gold-ui border-t-transparent" />
+      </div>
+    );
 
-  const filtered = enquiries.filter(e => {
+  const filtered = enquiries.filter((e) => {
     if (filter === "all") return true;
     if (filter === "new") return e.status === "new";
     if (filter === "contacted") return e.status === "contacted";
@@ -36,11 +37,13 @@ function AdminEnquiriesPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text-primary">Lead Management CRM</h1>
-          <p className="mt-1 text-sm text-text-secondary">Track, contact, and close inquiries from all channels.</p>
+          <p className="mt-1 text-sm text-text-secondary">
+            Track, contact, and close inquiries from all channels.
+          </p>
         </div>
         <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
           {[
@@ -51,11 +54,12 @@ function AdminEnquiriesPage() {
             { id: "sell", label: "Sell Inquiries" },
           ].map((f) => (
             <button
+              type="button"
               key={f.id}
               onClick={() => setFilter(f.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                 filter === f.id
-                  ? "bg-gold-ui text-white shadow-sm"
+                  ? "bg-gold-ui text-primary-foreground shadow-sm"
                   : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -65,8 +69,8 @@ function AdminEnquiriesPage() {
         </div>
       </div>
 
-      <div className="mt-3 block md:hidden rounded-lg bg-gold-ui/10 border border-gold-ui/20 p-2.5 text-center text-xs font-semibold text-gold-ui">
-        💡 Mobile Quick Actions: Swipe right to Call client, swipe left to Mark Contacted!
+      <div className="mt-3 block md:hidden rounded-lg bg-gold-ui/10 border border-gold-ui/25 p-2.5 text-center text-xs font-semibold text-gold-ui">
+        Mobile Quick Actions: Swipe right to call client, swipe left to mark contacted.
       </div>
 
       <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -151,9 +155,13 @@ function EnquiryCard({
             <span className="rounded-full bg-background border border-border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-gold-ui">
               {enquiry.source || enquiry.type}
             </span>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-              enquiry.status === "new" ? "bg-amber-500/10 text-amber-500" : "bg-emerald-500/10 text-emerald-500"
-            }`}>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                enquiry.status === "new"
+                  ? "bg-amber-500/10 text-amber-500"
+                  : "bg-emerald-500/10 text-emerald-500"
+              }`}
+            >
               {enquiry.status}
             </span>
           </div>
@@ -185,7 +193,9 @@ function EnquiryCard({
               <Car className="h-3.5 w-3.5" /> Vehicle Reference
             </div>
             <div className="font-medium text-text-primary">
-              {enquiry.car_details.title || enquiry.car_details.car || `${enquiry.car_details.year || ""} ${enquiry.car_details.make || ""} ${enquiry.car_details.model || ""}`.trim()}
+              {enquiry.car_details.title ||
+                enquiry.car_details.car ||
+                `${enquiry.car_details.year || ""} ${enquiry.car_details.make || ""} ${enquiry.car_details.model || ""}`.trim()}
             </div>
           </div>
         )}

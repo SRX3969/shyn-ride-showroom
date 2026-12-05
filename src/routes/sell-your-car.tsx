@@ -110,9 +110,21 @@ function SellPage() {
 
   const benefits = [
     { icon: Shield, title: "Free Inspection", desc: "At your home or office, on your schedule." },
-    { icon: Banknote, title: "Same-Day Payment", desc: "Once you accept, money hits your account the same day." },
-    { icon: FileCheck, title: "Paperwork Handled", desc: "RC transfer, insurance, NOC — we do it all." },
-    { icon: Clock, title: "Quick Turnaround", desc: "From quote to closure in as little as 48 hours." },
+    {
+      icon: Banknote,
+      title: "Same-Day Payment",
+      desc: "Once you accept, money hits your account the same day.",
+    },
+    {
+      icon: FileCheck,
+      title: "Paperwork Handled",
+      desc: "RC transfer, insurance, NOC — we do it all.",
+    },
+    {
+      icon: Clock,
+      title: "Quick Turnaround",
+      desc: "From quote to closure in as little as 48 hours.",
+    },
   ];
 
   return (
@@ -120,31 +132,29 @@ function SellPage() {
       <div className="min-h-screen bg-background text-foreground">
         <Header />
         <main className="mx-auto max-w-6xl px-6 py-20">
-          <div
-            ref={ref}
-            className={`sr-hidden ${isVisible ? "sr-visible" : ""}`}
-          >
-            <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
-              Sell your car
+          <div ref={ref} className={`sr-hidden ${isVisible ? "sr-visible" : ""}`}>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
+              Sell or Trade-In
             </div>
-            <h1 className="mt-4 font-display text-5xl md:text-6xl">
-              A fair number, without the{" "}
-              <span className="text-gradient-gold">theatre.</span>
+            <h1 className="mt-3 font-display text-4xl sm:text-5xl md:text-6xl font-semibold">
+              A fair valuation, without the theatre
             </h1>
-            <p className="mt-6 max-w-xl text-base text-muted-foreground/70">
-              Share a few details. We will call you back within a business day
-              with a considered quote. No obligations, no pressure.
+            <p className="mt-4 max-w-xl text-sm sm:text-base text-text-secondary">
+              Share your vehicle details below. Our acquisition team will reach out within one
+              business day with a transparent market offer.
             </p>
           </div>
 
           {/* Benefits strip */}
-          <div className="mt-16 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 items-stretch">
             {benefits.map((b, i) => (
-              <RevealSection key={b.title} direction="scale" delay={i * 100}>
-                <div className="group rounded-xl border border-border/20 bg-card/10 p-5 transition-all duration-500 hover:border-champagne/15 hover:bg-card/30 h-full">
-                  <b.icon className="h-5 w-5 text-champagne transition-transform duration-500 group-hover:scale-110" />
-                  <div className="mt-3 text-sm font-medium text-foreground">{b.title}</div>
-                  <div className="mt-1 text-xs text-muted-foreground/50">{b.desc}</div>
+              <RevealSection key={b.title} direction="scale" delay={i * 80} className="h-full">
+                <div className="flex h-full flex-col rounded-xl border border-border bg-surface p-5 transition-colors hover:border-gold-ui/60">
+                  <b.icon className="h-5 w-5 text-gold-ui" />
+                  <div className="mt-3 font-display text-lg font-semibold text-foreground">
+                    {b.title}
+                  </div>
+                  <div className="mt-1.5 text-xs text-text-secondary leading-relaxed">{b.desc}</div>
                 </div>
               </RevealSection>
             ))}
@@ -155,13 +165,16 @@ function SellPage() {
               <div className="flex-1">
                 <div className="inline-flex items-center gap-2 rounded-full bg-gold-ui/10 px-3 py-1 mb-4 border border-gold-ui/20">
                   <div className="h-2 w-2 rounded-full bg-gold-ui animate-pulse" />
-                  <span className="text-xs font-bold uppercase tracking-widest text-gold-ui">New</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-gold-ui">
+                    New
+                  </span>
                 </div>
                 <h2 className="font-display text-3xl md:text-4xl">
                   The SHYN RIDE <span className="text-gradient-gold">Exchange Program.</span>
                 </h2>
                 <p className="mt-4 text-base text-muted-foreground/80 max-w-lg leading-relaxed">
-                  Looking to upgrade? Trade in your current car and seamlessly apply its value toward your new SHYN RIDE purchase. We offer the best exchange bonus in Bangalore.
+                  Looking to upgrade? Trade in your current car and seamlessly apply its value
+                  toward your new SHYN RIDE purchase. We offer the best exchange bonus in Bangalore.
                 </p>
                 <div className="mt-6 flex flex-col sm:flex-row gap-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -182,8 +195,8 @@ function SellPage() {
               </div>
               <div className="mt-6 font-display text-3xl">Thank you.</div>
               <p className="mt-4 max-w-md mx-auto text-muted-foreground/70">
-                We've received your details for the {form.year} {form.make} {form.model} and
-                will be in touch shortly to schedule an inspection.
+                We've received your details for the {form.year} {form.make} {form.model} and will be
+                in touch shortly to schedule an inspection.
               </p>
             </div>
           ) : (
@@ -215,13 +228,16 @@ function SellPage() {
                     label="Phone *"
                     value={form.phone}
                     onChange={(v) => setForm({ ...form, phone: v })}
+                    inputMode="tel"
                     required
                   />
                   <Field
-                    label="Email (optional)"
+                    label="Email *"
                     type="email"
                     value={form.email}
                     onChange={(v) => setForm({ ...form, email: v })}
+                    inputMode="email"
+                    required
                   />
                 </div>
 
@@ -265,9 +281,7 @@ function SellPage() {
                   <textarea
                     rows={4}
                     value={form.message}
-                    onChange={(e) =>
-                      setForm({ ...form, message: e.target.value })
-                    }
+                    onChange={(e) => setForm({ ...form, message: e.target.value })}
                     className="mt-2 w-full rounded-xl border border-border/30 bg-card/30 px-4 py-3 text-sm text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none focus:shadow-lg focus:shadow-champagne/5 resize-none"
                     placeholder="Service history, modifications, specific concerns…"
                   />
@@ -281,7 +295,7 @@ function SellPage() {
                   <button
                     type="submit"
                     disabled={sending}
-                    className="flex items-center gap-2.5 rounded-xl bg-champagne px-8 py-4 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-all duration-300 hover:shadow-xl hover:shadow-champagne/20 btn-shine disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-lg bg-gold-ui px-8 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed min-h-[48px]"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     {sending ? "Sending…" : "Verify OTP & Request Quote"}
@@ -296,8 +310,9 @@ function SellPage() {
         <OtpVerificationModal
           isOpen={showOtpModal}
           onClose={() => setShowOtpModal(false)}
-          contact={form.phone || form.email}
-          contactType={form.phone ? "phone" : "email"}
+          contact={form.phone}
+          contactType="phone"
+          email={form.email}
           onVerified={handleFinalSubmit}
           title="Verify Contact Information"
         />
@@ -325,7 +340,7 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+      <label className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
         {label}
       </label>
       <input
@@ -334,7 +349,7 @@ function Field({
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full rounded-xl border border-border/30 bg-card/30 px-4 py-3 text-sm text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none focus:shadow-lg focus:shadow-champagne/5"
+        className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-base sm:text-sm text-foreground focus:border-gold-ui focus:outline-none"
       />
     </div>
   );

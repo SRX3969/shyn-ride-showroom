@@ -13,12 +13,12 @@ export const get = query({
       emiDownPaymentPct: 20,
       emiAnnualRatePct: 10.5,
       emiTenureMonths: 60,
-      address: "123 Main Street, in the heart of Bangalore, Karnataka",
+      address: "Indiranagar, Bangalore, Karnataka",
       phone: "+91 99025 00649",
       email: "shreeram.prakasan23@gmail.com",
-      workingHours: "Mon - Sun: 10:00 AM - 7:00 PM",
+      workingHours: "Mon - Sat: 10:00 AM - 8:00 PM\nSunday by appointment",
     };
-  }
+  },
 });
 
 // Update or initialize global settings
@@ -44,5 +44,5 @@ export const update = mutation({
       const newSettings = await ctx.db.insert("site_settings", restArgs);
       return newSettings;
     }
-  }
+  },
 });

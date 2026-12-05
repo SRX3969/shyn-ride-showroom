@@ -7,13 +7,7 @@ import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useCountUpString } from "@/hooks/useCountUp";
 import heroImg from "@/assets/hero-showroom.jpg";
 import suvImg from "@/assets/car-suv-1.jpg";
-import {
-  Shield,
-  Users,
-  Eye,
-  Heart,
-  ArrowRight,
-} from "lucide-react";
+import { Shield, Users, Eye, Heart, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/about")({
   component: AboutPage,
@@ -33,8 +27,7 @@ export const Route = createFileRoute("/about")({
 });
 
 function AboutPage() {
-  const { ref: headerRef, isVisible: headerVisible } =
-    useScrollReveal<HTMLDivElement>();
+  const { ref: headerRef, isVisible: headerVisible } = useScrollReveal<HTMLDivElement>();
 
   return (
     <PageTransition>
@@ -51,21 +44,17 @@ function AboutPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/80 to-background" />
             </div>
-            <div
-              ref={headerRef}
-              className="relative mx-auto max-w-4xl px-6 py-32 md:py-40"
-            >
+            <div ref={headerRef} className="relative mx-auto max-w-4xl px-6 py-32 md:py-40">
               <div className={`sr-hidden ${headerVisible ? "sr-visible" : ""}`}>
-                <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
-                  About
+                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
+                  About SHYN RIDE
                 </div>
-                <h1 className="mt-4 font-display text-5xl leading-tight md:text-7xl">
-                  Fewer cars, chosen{" "}
-                  <span className="text-gradient-gold">carefully.</span>
+                <h1 className="mt-3 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-tight">
+                  Fewer cars, chosen carefully
                 </h1>
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/60">
-                  A small, deliberate showroom for people who care about the car
-                  they drive and the experience of buying it.
+                <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-text-secondary">
+                  A deliberate showroom in Indiranagar for people who care about the provenance of
+                  the car they drive and the transparency of buying it.
                 </p>
               </div>
             </div>
@@ -77,22 +66,20 @@ function AboutPage() {
               <RevealSection direction="left">
                 <div className="space-y-6 text-base leading-relaxed text-foreground/80">
                   <p>
-                    SHYN RIDE started in 2019 from a simple idea: pre-owned luxury
-                    cars in India deserve better. Better curation, better
-                    inspection, better presentation, and above all — a better
-                    buying experience.
+                    SHYN RIDE started in 2019 from a simple idea: pre-owned luxury cars in India
+                    deserve better. Better curation, better inspection, better presentation, and
+                    above all — a better buying experience.
                   </p>
                   <p>
-                    We keep a tight floor of handpicked cars — Mercedes-Benz, BMW,
-                    Audi, Land Rover, Porsche, Jaguar. Every car undergoes a
-                    180-point mechanical, cosmetic and paperwork inspection. Service
-                    history is verified. Odometers are audited. Anything that isn't
-                    right is fixed, or the car doesn't make it to the floor.
+                    We keep a tight floor of handpicked cars — Mercedes-Benz, BMW, Audi, Land Rover,
+                    Porsche, Jaguar. Every car undergoes a 150-point mechanical, cosmetic and
+                    paperwork inspection. Service history is verified. Odometers are audited.
+                    Anything that isn't right is fixed, or the car doesn't make it to the floor.
                   </p>
                   <p>
-                    We price honestly against the current market, and we tell you
-                    what's on the price tag. No theatre. No pressure. Come in, sit
-                    in the car, drive it. Take your time.
+                    We price honestly against the current market, and we tell you what's on the
+                    price tag. No theatre. No pressure. Come in, sit in the car, drive it. Take your
+                    time.
                   </p>
                 </div>
               </RevealSection>
@@ -113,14 +100,14 @@ function AboutPage() {
           <section className="border-y border-border/20 bg-card/10 py-28">
             <div className="mx-auto max-w-6xl px-6">
               <RevealSection>
-                <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
-                  Our values
+                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
+                  Our principles
                 </div>
-                <h2 className="mt-3 font-display text-4xl md:text-5xl">
-                  What we <span className="text-gradient-gold">stand for.</span>
+                <h2 className="mt-2 font-display text-3xl sm:text-4xl md:text-5xl">
+                  What we stand for
                 </h2>
               </RevealSection>
-              <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
                 {[
                   {
                     icon: Shield,
@@ -143,15 +130,15 @@ function AboutPage() {
                     desc: "Building a community of car enthusiasts who value quality over quantity.",
                   },
                 ].map((v, i) => (
-                  <RevealSection key={v.title} direction="scale" delay={i * 120}>
-                    <div className="group rounded-2xl border border-border/20 bg-card/20 p-7 transition-all duration-500 hover:border-champagne/15 hover:bg-card/40">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-champagne/10 text-champagne transition-transform duration-500 group-hover:scale-110">
+                  <RevealSection key={v.title} direction="scale" delay={i * 80} className="h-full">
+                    <div className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 transition-colors hover:border-gold-ui/60">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gold-ui/12 text-gold-ui">
                         <v.icon className="h-5 w-5" />
                       </div>
-                      <h3 className="mt-5 font-display text-lg">{v.title}</h3>
-                      <p className="mt-3 text-sm leading-relaxed text-foreground/55">
-                        {v.desc}
-                      </p>
+                      <h3 className="mt-5 font-display text-xl font-semibold text-text-primary">
+                        {v.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-text-secondary">{v.desc}</p>
                     </div>
                   </RevealSection>
                 ))}
@@ -178,24 +165,24 @@ function AboutPage() {
           <section className="border-t border-border/20 py-28">
             <div className="mx-auto max-w-3xl px-6 text-center">
               <RevealSection>
-                <h2 className="font-display text-4xl md:text-5xl">
-                  Come <span className="text-gradient-gold">visit.</span>
+                <h2 className="font-display text-3xl sm:text-4xl md:text-5xl">
+                  Come visit our showroom
                 </h2>
-                <p className="mx-auto mt-6 max-w-lg text-base text-muted-foreground/70">
-                  We're in Indiranagar, Bangalore. Walk in, or schedule an
-                  appointment — we'll have your favourite ready.
+                <p className="mx-auto mt-4 max-w-lg text-sm sm:text-base text-text-secondary">
+                  We're in Indiranagar, Bangalore. Walk in, or schedule an appointment — we'll have
+                  your favourite ready.
                 </p>
-                <div className="mt-10 flex flex-wrap justify-center gap-4">
+                <div className="mt-8 flex flex-wrap justify-center gap-4">
                   <Link
                     to="/inventory"
-                    className="group flex items-center gap-2.5 rounded-lg bg-champagne px-8 py-4 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-all duration-300 hover:shadow-2xl hover:shadow-champagne/25 btn-shine"
+                    className="inline-flex items-center gap-2 rounded-lg bg-gold-ui px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 min-h-[44px]"
                   >
                     View inventory
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/contact"
-                    className="group flex items-center gap-2.5 rounded-lg border border-border/40 px-8 py-4 text-xs font-bold uppercase tracking-widest text-foreground transition-all duration-300 hover:border-champagne/40 hover:text-champagne"
+                    className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-7 py-3.5 text-sm font-semibold text-foreground transition-colors hover:border-gold-ui hover:text-gold-ui min-h-[44px]"
                   >
                     Contact us
                   </Link>

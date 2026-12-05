@@ -23,8 +23,8 @@ export const list = query({
   handler: async (ctx, args) => {
     let cars = await ctx.db.query("cars").collect();
 
-    // Filter out deleted
-    cars = cars.filter((c) => !c.deleted_at && !c.is_deleted);
+    // Filter out deleted and draft listings
+    cars = cars.filter((c) => !c.deleted_at && !c.is_deleted && c.status !== "draft");
 
     // Apply filters
     if (args.featured !== undefined) {
@@ -53,9 +53,7 @@ export const list = query({
     const sort = args.sort ?? "newest";
     if (sort === "newest") {
       cars.sort(
-        (a, b) =>
-          new Date(b._creationTime).getTime() -
-          new Date(a._creationTime).getTime(),
+        (a, b) => new Date(b._creationTime).getTime() - new Date(a._creationTime).getTime(),
       );
     } else if (sort === "price_asc") {
       cars.sort((a, b) => a.price_inr - b.price_inr);
@@ -117,7 +115,7 @@ export const getBySlug = query({
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .first();
 
-    if (!car || car.deleted_at || car.is_deleted) return null;
+    if (!car || car.deleted_at || car.is_deleted || car.status === "draft") return null;
 
     const images = await ctx.db
       .query("car_images")
@@ -163,10 +161,10 @@ export const getBySlug = query({
 });
 
 export const getRelatedCars = query({
-  args: { 
+  args: {
     slug: v.string(),
     body_type: v.string(),
-    limit: v.optional(v.number())
+    limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     let cars = await ctx.db
@@ -174,15 +172,13 @@ export const getRelatedCars = query({
       .withIndex("by_body_type", (q) => q.eq("body_type", args.body_type))
       .collect();
 
-    // Filter out the current car and any deleted ones
-    cars = cars.filter(c => c.slug !== args.slug && !c.deleted_at && !c.is_deleted);
-    
-    // Sort by newest
-    cars.sort(
-      (a, b) =>
-        new Date(b._creationTime).getTime() -
-        new Date(a._creationTime).getTime(),
+    // Filter out the current car, drafts, and any deleted ones
+    cars = cars.filter(
+      (c) => c.slug !== args.slug && !c.deleted_at && !c.is_deleted && c.status !== "draft",
     );
+
+    // Sort by newest
+    cars.sort((a, b) => new Date(b._creationTime).getTime() - new Date(a._creationTime).getTime());
 
     // Limit
     const limit = args.limit ?? 4;
@@ -216,7 +212,7 @@ export const getRelatedCars = query({
           featured: car.featured,
           cover_url: images[0]?.url ?? null,
         };
-      })
+      }),
     );
 
     return result;
@@ -228,7 +224,7 @@ export const getBodyTypeCounts = query({
     const cars = await ctx.db.query("cars").collect();
     const counts: Record<string, number> = {};
     for (const car of cars) {
-      if (!car.deleted_at && !car.is_deleted) {
+      if (!car.deleted_at && !car.is_deleted && car.status !== "draft") {
         counts[car.body_type] = (counts[car.body_type] ?? 0) + 1;
       }
     }
@@ -240,7 +236,7 @@ export const listSlugs = query({
   handler: async (ctx) => {
     const cars = await ctx.db.query("cars").collect();
     return cars
-      .filter((c) => !c.deleted_at && !c.is_deleted)
+      .filter((c) => !c.deleted_at && !c.is_deleted && c.status !== "draft")
       .map((c) => ({ slug: c.slug }));
   },
 });
@@ -272,7 +268,10 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const { token, images, ...carData } = args;
     await requireAdmin(ctx, token);
-    const slug = `${carData.year}-${carData.make}-${carData.model}-${Math.random().toString(36).slice(2, 6)}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug =
+      `${carData.year}-${carData.make}-${carData.model}-${Math.random().toString(36).slice(2, 6)}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-");
     const carId = await ctx.db.insert("cars", {
       ...carData,
       slug,
@@ -282,13 +281,13 @@ export const create = mutation({
 
     if (images && images.length > 0) {
       await Promise.all(
-        images.map((url, index) => 
+        images.map((url, index) =>
           ctx.db.insert("car_images", {
             car_id: carId,
             url,
             sort_order: index,
-          })
-        )
+          }),
+        ),
       );
     }
 
@@ -329,18 +328,18 @@ export const update = mutation({
         .query("car_images")
         .withIndex("by_car", (q) => q.eq("car_id", id))
         .collect();
-      
+
       await Promise.all(existingImages.map((img) => ctx.db.delete(img._id)));
 
       // Insert new images
       await Promise.all(
-        images.map((url, index) => 
+        images.map((url, index) =>
           ctx.db.insert("car_images", {
             car_id: id,
             url,
             sort_order: index,
-          })
-        )
+          }),
+        ),
       );
     }
 
@@ -353,7 +352,7 @@ export const updateStatus = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
     await ctx.db.patch(args.id, { status: args.status });
-  }
+  },
 });
 
 export const toggleFeatured = mutation({
@@ -361,13 +360,16 @@ export const toggleFeatured = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
     await ctx.db.patch(args.id, { featured: args.featured });
-  }
+  },
 });
 
 export const remove = mutation({
   args: { token: v.string(), id: v.id("cars") },
   handler: async (ctx, args) => {
     await requireAdmin(ctx, args.token);
-    await ctx.db.patch(args.id, { deleted_at: new Date().toISOString() });
-  }
+    await ctx.db.patch(args.id, {
+      is_deleted: true,
+      deleted_at: new Date().toISOString(),
+    });
+  },
 });

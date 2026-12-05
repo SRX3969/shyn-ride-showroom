@@ -1,8 +1,8 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { requireAdmin } from "./lib/requireAdmin";
-import { validatePhoneAndEmail } from "./otp";
-import { api } from "./_generated/api";
+import { consumeVerifiedOtp, validatePhoneAndEmail } from "./otp";
+import { internal } from "./_generated/api";
 
 export const create = mutation({
   args: {
@@ -21,6 +21,12 @@ export const create = mutation({
     const check = validatePhoneAndEmail(args.phone, args.email);
     if (!check.valid) {
       throw new Error(check.message || "Invalid phone number or email address.");
+    }
+
+    // 2. Enforce server-side OTP verification
+    const otpValid = await consumeVerifiedOtp(ctx, args.phone, args.email);
+    if (!otpValid) {
+      throw new Error("Please complete OTP verification before booking.");
     }
 
     const bookingId = await ctx.db.insert("bookings", {
@@ -54,7 +60,7 @@ export const create = mutation({
 
     // Schedule real-time email notification to shreeram.prakasan23@gmail.com
     try {
-      await ctx.scheduler.runAfter(0, api.notifications.sendLeadEmailAlert, {
+      await ctx.scheduler.runAfter(0, internal.notifications.sendLeadEmailAlert, {
         leadType: `Online Booking (${args.booking_type})`,
         customerName: args.name,
         customerPhone: args.phone,

@@ -6,7 +6,16 @@ import { Header, Footer } from "@/components/site-chrome";
 import { FloatingActions } from "@/components/floating-actions";
 import { PageTransition, RevealSection } from "@/components/page-transition";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
-import { MapPin, Clock, Phone, Mail, MessageCircle, Send, CheckCircle2, ShieldCheck } from "lucide-react";
+import {
+  MapPin,
+  Clock,
+  Phone,
+  Mail,
+  MessageCircle,
+  Send,
+  CheckCircle2,
+  ShieldCheck,
+} from "lucide-react";
 import { OtpVerificationModal } from "@/components/otp-verification-modal";
 
 export const Route = createFileRoute("/contact")({
@@ -97,38 +106,43 @@ function ContactPage() {
     }
   };
 
+  const phoneDisplay = settings?.phone || "+91 99025 00649";
+  const emailDisplay = settings?.email || "shreeram.prakasan23@gmail.com";
+  const waDigits = phoneDisplay.replace(/\D/g, "");
+  const waIntl = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+
   const contactInfo = [
     {
       icon: MapPin,
       title: "Showroom",
-      lines: settings?.address 
+      lines: settings?.address
         ? settings.address.split("\n")
-        : ["123 Main Street, Indiranagar", "Bangalore, Karnataka 560038"],
+        : ["Indiranagar, Bangalore", "Karnataka 560038"],
     },
     {
       icon: Clock,
       title: "Hours",
-      lines: settings?.workingHours 
+      lines: settings?.workingHours
         ? settings.workingHours.split("\n")
-        : ["Mon – Sat · 10am – 8pm", "Sunday by appointment"],
+        : ["Mon – Sat: 10:00 AM – 8:00 PM", "Sunday by appointment"],
     },
     {
       icon: Phone,
       title: "Phone",
-      lines: [settings?.phone || "+91 99025 00649"],
-      action: "tel:+919902500649",
+      lines: [phoneDisplay],
+      action: `tel:${phoneDisplay.replace(/\s+/g, "")}`,
     },
     {
       icon: Mail,
       title: "Email",
-      lines: [settings?.email || "shreeram.prakasan23@gmail.com"],
-      action: "mailto:shreeram.prakasan23@gmail.com",
+      lines: [emailDisplay],
+      action: `mailto:${emailDisplay}`,
     },
     {
       icon: MessageCircle,
       title: "WhatsApp",
-      lines: ["+91 99025 00649", "Quick enquiries welcome"],
-      action: "https://wa.me/919902500649?text=Hi%20SHYN%20RIDE%2C%20I%20have%20an%20enquiry",
+      lines: [phoneDisplay, "Quick enquiries welcome"],
+      action: `https://wa.me/${waIntl}?text=Hi%20SHYN%20RIDE%2C%20I%20have%20an%20enquiry`,
     },
   ];
 
@@ -137,19 +151,16 @@ function ContactPage() {
       <div className="min-h-screen bg-background text-foreground">
         <Header />
         <main className="mx-auto max-w-6xl px-6 py-20">
-          <div
-            ref={ref}
-            className={`sr-hidden ${isVisible ? "sr-visible" : ""}`}
-          >
-            <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
+          <div ref={ref} className={`sr-hidden ${isVisible ? "sr-visible" : ""}`}>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
               Contact
             </div>
-            <h1 className="mt-4 font-display text-5xl md:text-6xl">
-              Come by, or send a{" "}
-              <span className="text-gradient-gold">note.</span>
+            <h1 className="mt-3 font-display text-4xl sm:text-5xl md:text-6xl font-semibold">
+              Visit our showroom or send a note
             </h1>
-            <p className="mt-4 max-w-lg text-sm text-muted-foreground/70">
-              Whether you want to see a car, sell a car, or just talk cars — we'd love to hear from you.
+            <p className="mt-4 max-w-lg text-sm sm:text-base text-text-secondary">
+              Whether you want to inspect a car, arrange a valuation, or talk specifications, we
+              would be glad to assist.
             </p>
           </div>
 
@@ -158,44 +169,47 @@ function ContactPage() {
             <div className="space-y-6">
               {contactInfo.map((item, i) => (
                 <RevealSection key={item.title} direction="left" delay={i * 80}>
-                  <div className="group flex gap-5 rounded-xl border border-border/20 bg-card/10 p-5 transition-all duration-500 hover:border-champagne/15 hover:bg-card/30">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-champagne/10 text-champagne transition-transform duration-500 group-hover:scale-110">
+                  <div className="flex gap-4 rounded-xl border border-border bg-surface p-5 transition-colors hover:border-gold-ui/60">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gold-ui/12 text-gold-ui">
                       <item.icon className="h-4.5 w-4.5" />
                     </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-champagne">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-gold-ui">
                         {item.title}
                       </div>
-                      {item.lines.map((line, j) => (
-                        <p
-                          key={j}
-                          className="mt-1.5 text-sm leading-relaxed text-foreground/70"
-                        >
-                          {line}
-                        </p>
-                      ))}
+                      {item.lines.map((line, j) =>
+                        item.action ? (
+                          <a
+                            key={j}
+                            href={item.action}
+                            target={item.action.startsWith("http") ? "_blank" : undefined}
+                            rel={item.action.startsWith("http") ? "noreferrer" : undefined}
+                            className="mt-1 block text-sm leading-relaxed text-text-primary hover:text-gold-ui break-all"
+                          >
+                            {line}
+                          </a>
+                        ) : (
+                          <p key={j} className="mt-1 text-sm leading-relaxed text-text-secondary">
+                            {line}
+                          </p>
+                        ),
+                      )}
                     </div>
                   </div>
                 </RevealSection>
               ))}
 
               {/* Map embed */}
-              <RevealSection direction="left" delay={400}>
-                <div className="mt-6 overflow-hidden rounded-xl border border-border/20 bg-card/10 h-64 md:h-80">
-                  {(settings as any)?.showroomMapIframe ? (
-                    <div 
-                      className="w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
-                      dangerouslySetInnerHTML={{ __html: (settings as any).showroomMapIframe }}
-                    />
-                  ) : (
-                    <iframe
-                      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124415.71963953531!2d77.50293141517521!3d12.97304193551522!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
-                      className="h-full w-full border-0 grayscale invert opacity-70"
-                      allowFullScreen
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  )}
+              <RevealSection direction="left" delay={250}>
+                <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface h-64 md:h-80">
+                  <iframe
+                    title="SHYN RIDE Bangalore showroom map"
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d124415.71963953531!2d77.50293141517521!3d12.97304193551522!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae1670c9b44e6d%3A0xf8dfc3e8517e4fe0!2sBengaluru%2C%20Karnataka!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+                    className="h-full w-full border-0 dark:grayscale dark:invert dark:opacity-80"
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
                 </div>
               </RevealSection>
             </div>
@@ -207,16 +221,14 @@ function ContactPage() {
                   <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-champagne/10">
                     <CheckCircle2 className="h-8 w-8 text-champagne" />
                   </div>
-                  <div className="mt-6 font-display text-2xl">
-                    Note received.
-                  </div>
+                  <div className="mt-6 font-display text-2xl">Note received.</div>
                   <p className="mt-3 text-sm text-muted-foreground/70">
                     We'll respond within a business day.
                   </p>
                 </div>
               ) : (
                 <form
-                  className="rounded-2xl border border-border/20 bg-card/10 p-8 space-y-5"
+                  className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-5"
                   onSubmit={handlePreSubmit}
                 >
                   <input
@@ -228,7 +240,7 @@ function ContactPage() {
                     tabIndex={-1}
                     autoComplete="off"
                   />
-                  <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-champagne">
+                  <div className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-ui">
                     Send a message
                   </div>
                   <InputField
@@ -244,34 +256,36 @@ function ContactPage() {
                     required
                   />
                   <InputField
-                    label="Email (optional)"
+                    label="Email *"
                     type="email"
                     value={form.email}
                     onChange={(v) => setForm({ ...form, email: v })}
+                    required
                   />
                   <div>
-                    <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
-                      Message
+                    <label className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                      Message *
                     </label>
                     <textarea
                       rows={5}
                       required
                       value={form.message}
-                      onChange={(e) =>
-                        setForm({ ...form, message: e.target.value })
-                      }
-                      className="mt-2 w-full rounded-xl border border-border/30 bg-card/30 px-4 py-3 text-sm text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none focus:shadow-lg focus:shadow-champagne/5 resize-none"
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-base sm:text-sm text-foreground focus:border-gold-ui focus:outline-none resize-none"
                     />
                   </div>
                   {error && (
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-500"
+                    >
                       {error}
                     </div>
                   )}
                   <button
                     type="submit"
                     disabled={sending}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-champagne px-6 py-4 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-all duration-300 hover:shadow-xl hover:shadow-champagne/20 btn-shine disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex w-full items-center justify-center gap-2.5 rounded-lg bg-gold-ui px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed min-h-[48px]"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     {sending ? "Sending…" : "Verify OTP & Send Message"}
@@ -287,8 +301,9 @@ function ContactPage() {
         <OtpVerificationModal
           isOpen={showOtpModal}
           onClose={() => setShowOtpModal(false)}
-          contact={form.phone || form.email}
-          contactType={form.phone ? "phone" : "email"}
+          contact={form.phone}
+          contactType="phone"
+          email={form.email}
           onVerified={handleFinalSubmit}
           title="Verify Contact Information"
         />
@@ -312,7 +327,7 @@ function InputField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+      <label className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
         {label}
       </label>
       <input
@@ -320,7 +335,7 @@ function InputField({
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full rounded-xl border border-border/30 bg-card/30 px-4 py-3 text-sm text-foreground transition-all duration-300 focus:border-champagne/40 focus:outline-none focus:shadow-lg focus:shadow-champagne/5"
+        className="mt-2 w-full rounded-lg border border-border bg-background px-4 py-3 text-base sm:text-sm text-foreground focus:border-gold-ui focus:outline-none"
       />
     </div>
   );
